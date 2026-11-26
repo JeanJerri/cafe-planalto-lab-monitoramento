@@ -1,0 +1,129 @@
+{
+  "uid": "cafeplanalto-negocio",
+  "title": "03 - Negocio (Pedidos e Faturamento)",
+  "tags": ["cafeplanalto", "negocio", "pedidos"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "editable": true,
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Pedidos por Minuto",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
+      "targets": [
+        { "refId": "A", "expr": "rate(pedidos_criados_total[1m]) * 60" }
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 1, "unit": "short" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Faturamento por Minuto (R$/min)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
+      "targets": [
+        { "refId": "A", "expr": "rate(pedidos_valor_reais_total[1m]) * 60" }
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 2, "unit": "currencyBRL" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Total Acumulado de Pedidos",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
+      "targets": [
+        { "refId": "A", "expr": "pedidos_criados_total" }
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 0 },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Faturamento Acumulado / Ticket Medio",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
+      "targets": [
+        { "refId": "A", "expr": "pedidos_valor_reais_total", "legendFormat": "Faturamento Total" },
+        { "refId": "B", "expr": "pedidos_valor_reais_total / clamp_min(pedidos_criados_total, 1)", "legendFormat": "Ticket Medio" }
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 2, "unit": "currencyBRL" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Ritmo de Pedidos (pedidos/min)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(pedidos_criados_total[1m]) * 60",
+          "legendFormat": "Pedidos/min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Ritmo de Faturamento (R$/min)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(pedidos_valor_reais_total[1m]) * 60",
+          "legendFormat": "R$/min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyBRL" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Mix da Loja — Consultas de Catalogo vs. Compras Confirmadas (req/s)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 7 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_requests_total{rota=\"/produtos\",status=\"200\"}[1m]))",
+          "legendFormat": "Catalogo (GET /produtos 200)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(http_requests_total{rota=\"/pedidos\",status=\"201\"}[1m]))",
+          "legendFormat": "Compras (POST /pedidos 201)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" },
+        "overrides": []
+      }
+    }
+  ]
+}
