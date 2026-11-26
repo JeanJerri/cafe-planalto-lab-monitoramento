@@ -372,3 +372,68 @@ docker compose ps
   ```bash
   docker compose down
   ```
+
+---
+
+## 5. Cola Rápida do Dia a Dia: Como Parar e Voltar
+
+Agora que você já configurou tudo uma vez (`.env`, imagens e volumes), **não precisa refazer a instalação nem o build** toda vez que parar para descansar ou desligar o notebook. Use apenas os comandos abaixo.
+
+### Checklist rápido depois de reiniciar o Windows / WSL2
+```bash
+sudo hwclock -s   # Sincroniza o relógio do WSL2 com o Windows
+docker ps         # Confere se o Docker está ativo e o que está rodando
+```
+
+### 5.1 Parte B (Loja, Carga, Exporters, Prometheus e Alertmanager)
+* **Parar tudo (mantém pedidos, métricas e configurações salvos):**
+  ```bash
+  cd ~/Projeto_Final/integrante_B
+  docker compose down
+  ```
+* **Voltar a rodar rápido (sem precisar reconstruir imagens):**
+  ```bash
+  cd ~/Projeto_Final/integrante_B
+  docker compose up -d
+  ```
+* **Voltar após alterar algum arquivo de código/config (`Dockerfile`, `index.html`, `prometheus`, `alertmanager`):**
+  ```bash
+  cd ~/Projeto_Final/integrante_B
+  docker compose up -d --build
+  ```
+* **Parar zerando todos os dados salvos (banco de pedidos + histórico do Prometheus):**
+  ```bash
+  cd ~/Projeto_Final/integrante_B
+  docker compose down -v
+  ```
+
+### 5.2 Parte A — Topologia Containerlab (`r-matriz`, `r-filial`, `dns`, `snmp`)
+> **Atenção ao reiniciar o PC:** as bridges Linux (`sw-servicos`, `sw-filial`, `sw-gerencia`) são criadas na memória e somem quando você reinicia o Windows/WSL2. Por isso, sempre recrie as bridges antes do `containerlab deploy`.
+
+* **Parar a topologia limpa:**
+  ```bash
+  cd ~/Projeto_Final/integrante_A
+  sudo containerlab destroy -t infra/topology.yml --cleanup
+  ```
+* **Voltar a subir (sem precisar rodar `docker build` de novo):**
+  ```bash
+  cd ~/Projeto_Final/integrante_A
+  for br in sw-servicos sw-filial sw-gerencia; do
+    sudo ip link add name "$br" type bridge 2>/dev/null || true
+    sudo ip link set "$br" up
+  done
+  sudo containerlab deploy -t infra/topology.yml --reconfigure
+  ```
+
+### 5.3 Parte A — Zabbix (`http://127.0.0.1:8080`)
+*(Lembre-se de rodar `sudo containerlab destroy ...` acima antes de subir o Zabbix isolado para não colidir na rede `172.20.99.0/24`.)*
+* **Parar (mantém o banco já criado — não precisa esperar `dbversion` na próxima vez!):**
+  ```bash
+  cd ~/Projeto_Final/integrante_A/zabbix
+  docker compose down
+  ```
+* **Voltar a subir rápido:**
+  ```bash
+  cd ~/Projeto_Final/integrante_A/zabbix
+  docker compose up -d
+  ```
