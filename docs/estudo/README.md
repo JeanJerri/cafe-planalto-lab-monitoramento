@@ -32,8 +32,12 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
    - Por que um robô precisa comprar café sem parar pela Filial e como ele funciona dentro do `loadgen/`.
 6. [**B3 — Exporters, Sonda Blackbox, Prometheus e Alertmanager (E-mail)**](integrante_B/03_Exporters_Blackbox_Prometheus_Alertmanager.md)
    - Como os "tradutores" (exporters) expõem números, como a sonda da Filial testa a loja "por fora", como o Prometheus lê tudo (`Pull` + PromQL) e como o Alertmanager envia `[FIRING]` e `[RESOLVED]` para o seu celular.
+7. [**B4 — Logs Estruturados no Loki e Correlação de 1 Clique**](integrante_B/04_Loki_Logs_JSON_e_Correlacao.md)
+   - Por que logs em JSON no `stdout`, coleta via `/var/run/docker.sock`, LogQL do zero e o salto de 1 clique do gráfico de erros para os logs.
+8. [**B5 — Grafana Provisionado como Código, USE, RED, Negócio e SLOs**](integrante_B/05_Grafana_USE_RED_Negocio_e_SLOs.md)
+   - Como os 4 dashboards nascem do Git sem clicar na interface e como funcionam USE, RED, Negócio, Disponibilidade `99,5%`, Latência `p95 < 300ms` e *Error Budget*.
 
-*(Os módulos `B4` e `B5` — Logs no Loki + Dashboards Grafana e SLOs — entram na Fase 3.)*
+*(O módulo `06 — Ensaios de Caos e Arguição` será adicionado na Fase 5.)*
 
 ---
 
@@ -44,7 +48,7 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
 | **I. Infraestrutura (I1–I4)** | 15 pts | Integrante A | `integrante_A/infra/`, `integrante_A/dns/` |
 | **A. Aplicação (A1–A3)** | 10 pts | **Integrante B** | `integrante_B/{web,api,db,loadgen}/` |
 | **Z. Zabbix (Z1–Z8)** | 25 pts | Integrante A | `integrante_A/zabbix/`, `integrante_A/snmp/` |
-| **P. Prometheus + Grafana (P1–P4)** | 20 pts | **Integrante B** | `integrante_B/observability/` *(P4 na Fase 3)* |
-| **O. Observabilidade / Loki / SLOs (O1–O3)** | 10 pts | **Integrante B** | *Fase 3* |
+| **P. Prometheus + Grafana (P1–P4)** | 20 pts | **Integrante B** | **P1–P4 prontos** em `integrante_B/observability/` |
+| **O. Observabilidade / Loki / SLOs (O1–O3)** | 10 pts | **Integrante B** | **O1–O3 prontos** em `integrante_B/observability/` |
 | **Falhas ao vivo (2 sorteadas)** | 12 pts | **Ambos** | Ensaios locais agora; integrados na Fase 5 |
 | **Relatório comparativo e README** | 8 pts | **Ambos (invertido)** | Consolidação final |

@@ -77,7 +77,7 @@ cd ~/Projeto_Final/integrante_B
 docker compose up -d --build
 docker compose ps
 ```
-**O que deve aparecer:** os **12 contêineres** no estado `Up` (`cafeplanalto-dev-db` deve estar `healthy`).
+**O que deve aparecer:** os **15 contêineres** no estado `Up` (`cafeplanalto-dev-db` deve estar `healthy`).
 
 ### Passo 3.2 — Validar sintaxe via CLI
 ```bash
@@ -101,6 +101,8 @@ docker exec cafeplanalto-dev-alertmanager amtool check-config /tmp/alertmanager.
 | **Alertmanager** | `http://localhost:9093` | Alertas ativos agrupados e histórico de silêncios |
 | **Blackbox Exporter (`sonda`)** | `http://localhost:9115` | Interface e logs da última sonda executada |
 | **cAdvisor** | `http://localhost:8085` | Métricas de CPU e RAM por contêiner |
+| **Grafana (Dashboards & Logs)** | `http://127.0.0.1:3000` | Login `admin` / `admin` — 4 dashboards na pasta *Cafe Planalto* |
+| **Loki (API de Logs)** | `http://127.0.0.1:3100/ready` | Deve retornar `ready` (pode levar ~15s na subida) |
 
 ---
 
@@ -198,6 +200,29 @@ Mantenha abertas as abas **`http://localhost:9090/alerts`** e **`http://localhos
      docker start cafeplanalto-dev-dns
      ```
 
+#### E) Grafana, Logs no Loki, Correlação 1-Clique e SLOs (Barema P4, O1, O2, O3 — 16 pontos)
+1. **P4 — Dashboards provisionados como código (6 pts):**
+   - Abra **`http://127.0.0.1:3000`** (`admin` / `admin`) → menu **Dashboards** → pasta **Cafe Planalto**.
+   - Confirme que os **4 dashboards** já carregaram automaticamente dos arquivos JSON:
+     - `01 - Infraestrutura (Metodo USE) e Sondas`
+     - `02 - Aplicacao (Metodo RED) e Correlacao com Logs`
+     - `03 - Negocio (Pedidos e Faturamento)`
+     - `04 - SLOs e Orcamento de Erro (Error Budget)`
+2. **O1 — Logs no Loki (3 pts):**
+   - No menu lateral do Grafana, vá em **Explore** → selecione **Loki** no topo → escolha **Code** e rode:
+     ```logql
+     {service="api"} | json | status >= 500
+     ```
+   - *(Para testar vendo linhas aparecerem na hora, ligue `taxa_erro=0.2` na aba Caos da loja em `:8088` por 10 segundos e depois volte ao normal!)*
+3. **O2 — Correlação de 1 clique do gráfico aos logs (3 pts):**
+   - Abra o dashboard **`02 - Aplicacao (Metodo RED) e Correlacao com Logs`**.
+   - Com a Falha 6 (`taxa_erro=0.2`) ligada por ~30s, clique em qualquer ponto do pico no gráfico **"Errors — Taxa de Erros 5xx (%)"** → clique em **"Abrir logs de erro da API no Loki (este intervalo)"**.
+   - *Esperado:* abre o Explore no Loki exatamente no intervalo do pico, mostrando os JSONs com `"status": 500`! (Logo abaixo do gráfico RED há também um painel de logs filtrado em tempo real.)
+4. **O3 — SLOs e Orçamento de Erro (4 pts):**
+   - Abra o dashboard **`04 - SLOs e Orcamento de Erro (Error Budget)`** e selecione **`Janela do SLO = 15m`** (ou `1h`) no topo.
+   - Com a loja normal, veja a Disponibilidade perto de `100%` e os orçamentos de erro verdes.
+   - Ligue a **Falha 6** (`taxa_erro=0.2`) por 30s ou a **Falha 5** (`latencia_ms=800`) por 30s na aba Caos da loja (`:8088`): observe os medidores de **SLI** e **Orçamento de Erro Restante** caírem ao vivo! Depois volte ao modo normal (`0ms / 0%`).
+
 ### Passo 3.5 — Testes automatizados (`pytest`) e encerramento
 ```bash
 cd ~/Projeto_Final/integrante_B
@@ -211,7 +236,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r api/requirements.txt pytest httpx
 pytest -v api/tests observability/tests
-# Esperado: 14 passed
+# Esperado: 18 passed
 ```
 Para encerrar os contêineres da Parte B (adicione `-v` apenas se quiser zerar o banco e o histórico do Prometheus):
 ```bash
