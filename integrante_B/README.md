@@ -12,9 +12,12 @@ Stack do Integrante B para a loja virtual **Café Planalto** com testes locais n
   - [`blackbox/`](observability/blackbox): Blackbox Exporter (`http_2xx`, `dns_cafeplanalto`, `icmp`) + `iproute2`.
   - [`prometheus/`](observability/prometheus): `prometheus.local.yml`, `prometheus.clab.yml` (100% na rede de dados `172.20.x.x`) e [`rules/alerts.yml`](observability/prometheus/rules/alerts.yml) com retenção `7d`.
   - [`alertmanager/`](observability/alertmanager): template SMTP (`alertmanager.yml.tmpl`) com agrupamento, `inhibit_rules` e envio por e-mail (`send_resolved: true`).
+  - [`loki/`](observability/loki): armazenamento de logs com TSDB v13 e retenção de 7 dias.
+  - [`promtail/`](observability/promtail): coleta via `/var/run/docker.sock` (portável WSL2 e Linux) enviando ao Loki.
+  - [`grafana/`](observability/grafana): datasources e 4 dashboards JSON provisionados como código (USE, RED + correlação 1-clique, Negócio e SLOs).
   - [`dns-dev/`](observability/dns-dev): CoreDNS auxiliar para validar a sonda DNS no Compose local.
   - [`tests/`](observability/tests): testes automatizados das configurações de observabilidade.
-- [`docker-compose.yml`](docker-compose.yml): Ambiente local completo das Fases 1 e 2.
+- [`docker-compose.yml`](docker-compose.yml): Ambiente local completo das Fases 1, 2 e 3.
 
 ## Como configurar o e-mail (Gmail + Senha de App) e subir tudo
 
@@ -50,6 +53,8 @@ Portas locais (`127.0.0.1`, sem conflito com a porta `8080` do Zabbix):
 | **Alertmanager** | `http://localhost:9093` |
 | **Blackbox Exporter (`sonda`)** | `http://localhost:9115` |
 | **cAdvisor** | `http://localhost:8085` |
+| **Grafana (Dashboards & Explore)** | `http://localhost:3000` (`admin` / `admin`) |
+| **Loki (API de logs)** | `http://localhost:3100/ready` |
 
 ## Validações rápidas de CLI e Testes Automatizados
 

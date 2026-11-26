@@ -199,6 +199,56 @@ services:
     networks:
       - cafeplanalto-dev-net
 
+  loki:
+    build:
+      context: ./observability/loki
+    image: cafeplanalto/loki:latest
+    container_name: cafeplanalto-dev-loki
+    restart: unless-stopped
+    volumes:
+      - cafeplanalto_dev_lokidata:/loki
+    ports:
+      - "127.0.0.1:${LOKI_HOST_PORT:-3100}:3100"
+    networks:
+      - cafeplanalto-dev-net
+
+  promtail:
+    build:
+      context: ./observability/promtail
+    image: cafeplanalto/promtail:latest
+    container_name: cafeplanalto-dev-promtail
+    restart: unless-stopped
+    environment:
+      LOKI_PUSH_URL: http://loki:3100/loki/api/v1/push
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - cafeplanalto-dev-net
+
+  grafana:
+    build:
+      context: ./observability/grafana
+    image: cafeplanalto/grafana:latest
+    container_name: cafeplanalto-dev-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      PROMETHEUS_URL: http://prometheus:9090
+      LOKI_URL: http://loki:3100
+    volumes:
+      - cafeplanalto_dev_grafanadata:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    ports:
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3000}:3000"
+    networks:
+      - cafeplanalto-dev-net
+
 volumes:
   cafeplanalto_dev_pgdata:
     name: cafeplanalto_dev_pgdata
@@ -206,6 +256,10 @@ volumes:
     name: cafeplanalto_dev_promdata
   cafeplanalto_dev_amdata:
     name: cafeplanalto_dev_amdata
+  cafeplanalto_dev_lokidata:
+    name: cafeplanalto_dev_lokidata
+  cafeplanalto_dev_grafanadata:
+    name: cafeplanalto_dev_grafanadata
 
 networks:
   cafeplanalto-dev-net:

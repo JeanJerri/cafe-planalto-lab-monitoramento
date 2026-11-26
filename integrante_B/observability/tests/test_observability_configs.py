@@ -1,5 +1,6 @@
-"""Testes automatizados para validar configurações de observabilidade da Fase 2."""
+"""Testes automatizados para validar configurações de observabilidade das Fases 2 e 3."""
 
+import json
 from pathlib import Path
 import re
 
@@ -163,3 +164,92 @@ def test_frontend_html_autocontido_e_integrado_com_api():
 
     for rota in ("/produtos", "/pedidos", "/health", "/admin/caos"):
         assert rota in html, f"Rota {rota} ausente no front-end"
+
+
+def test_loki_e_promtail_configs_validos():
+    loki_cfg = OBS_DIR / "loki" / "loki-config.yml"
+    promtail_cfg = OBS_DIR / "promtail" / "promtail-config.yml"
+
+    for arquivo in (loki_cfg, promtail_cfg):
+        assert b"\r" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+
+    loki_text = _read_text(loki_cfg)
+    assert "schema: v13" in loki_text
+    assert "retention_enabled: true" in loki_text
+    assert "delete_request_store: filesystem" in loki_text
+
+    promtail_text = _read_text(promtail_cfg)
+    assert "docker_sd_configs:" in promtail_text
+    assert "unix:///var/run/docker.sock" in promtail_text
+    assert "${LOKI_PUSH_URL}" in promtail_text
+    assert 'target_label: "service"' in promtail_text
+
+
+def test_grafana_provisioning_datasources_e_dashboards():
+    ds_path = OBS_DIR / "grafana" / "provisioning" / "datasources" / "datasources.yml"
+    db_prov_path = OBS_DIR / "grafana" / "provisioning" / "dashboards" / "dashboards.yml"
+    dockerfile = _read_text(OBS_DIR / "grafana" / "Dockerfile")
+
+    for arquivo in (ds_path, db_prov_path):
+        assert b"\r" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+
+    ds_text = _read_text(ds_path)
+    assert "uid: prometheus" in ds_text
+    assert "uid: loki" in ds_text
+    assert "${PROMETHEUS_URL}" in ds_text
+    assert "${LOKI_URL}" in ds_text
+
+    db_prov_text = _read_text(db_prov_path)
+    assert "/etc/grafana/dashboards" in db_prov_text
+    assert "COPY dashboards /etc/grafana/dashboards" in dockerfile
+
+
+def test_grafana_dashboards_json_validos_e_requisitos_barema():
+    dashboards_dir = OBS_DIR / "grafana" / "dashboards"
+    esperados = {
+        "01_infraestrutura_use.json",
+        "02_aplicacao_red_e_logs.json",
+        "03_negocio_cafe_planalto.json",
+        "04_slos_e_orcamento_de_erro.json",
+    }
+    encontrados = {p.name for p in dashboards_dir.glob("*.json")}
+    assert esperados.issubset(encontrados)
+
+    parsed: dict[str, dict] = {}
+    for nome in esperados:
+        path = dashboards_dir / nome
+        assert b"\r" not in path.read_bytes(), f"CRLF em {path}"
+        data = json.loads(_read_text(path))
+        assert data.get("uid")
+        assert data.get("title")
+        assert len(data.get("panels", [])) >= 4
+        parsed[nome] = data
+
+    # P4 (USE)
+    use_raw = json.dumps(parsed["01_infraestrutura_use.json"])
+    for expr in ("node_cpu_seconds_total", "container_cpu_usage_seconds_total", "probe_success"):
+        assert expr in use_raw
+
+    # P4 (RED) + O2 (Correlação 1-clique para Loki + painel de logs)
+    red_raw = json.dumps(parsed["02_aplicacao_red_e_logs.json"])
+    assert "http_requests_total" in red_raw
+    assert "histogram_quantile(0.95" in red_raw
+    assert "/explore?" in red_raw
+    assert "${__from}" in red_raw
+    assert "${__to}" in red_raw
+    assert '\\"datasource\\":\\"loki\\"' in red_raw
+    assert any(p.get("type") == "logs" for p in parsed["02_aplicacao_red_e_logs.json"]["panels"])
+
+    # P4 (Negócio)
+    neg_raw = json.dumps(parsed["03_negocio_cafe_planalto.json"])
+    assert "pedidos_criados_total" in neg_raw
+    assert "pedidos_valor_reais_total" in neg_raw
+
+    # O3 (2 SLOs + Error Budget + janela configurável)
+    slo_data = parsed["04_slos_e_orcamento_de_erro.json"]
+    slo_raw = json.dumps(slo_data)
+    assert "slo_window" in slo_raw
+    assert "99.5" in slo_raw
+    assert "0.005" in slo_raw
+    assert 'le=\\"0.3\\"' in slo_raw
+    assert "0.05" in slo_raw
