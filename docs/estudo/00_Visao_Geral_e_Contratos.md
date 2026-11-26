@@ -43,12 +43,14 @@ Como você faz a **loja e o Prometheus** (`integrante_B/`) e a Integrante A faz 
 | **LAN Filial** | `172.20.20.0/24` | Roteador `.1` · `cliente-carga` `.20` · `sonda` (Blackbox) `.30` |
 | **Porta dos fundos (`eth0`)** | `172.30.0.0/24` | Todos os contêineres têm — **só para administração/internet, NUNCA para tráfego da loja ou coleta!** |
 
+> **Nota sobre IPs privados (`172.20.x.x` e `10.0.0.x`):** Todas as redes internas do projeto usam faixas **privadas (RFC 1918)**. Redes isoladas podem repetir o mesmo IP privado (ex.: duas casas diferentes usando `192.168.0.x`), mas como aqui a Matriz e a Filial são **interligadas por roteadores**, cada unidade precisa de uma faixa própria (`.10`, `.20`, `.99`) para evitar conflito de rota.
+
 ---
 
 ## 3. A Regra de Ouro (`eth0` vs. `eth1`) — O erro que mais reprova
 
 ### 1) Por que isso existe?
-Quando o Containerlab liga qualquer contêiner, o Docker coloca automaticamente uma placa **`eth0`** (`172.30.0.0/24`) ligando **todos** os contêineres direto entre si por fora da topologia — como uma "porta dos fundos" ou um corredor secreto onde não existem roteadores.
+Quando o Containerlab liga qualquer contêiner, o Docker coloca automaticamente uma placa **`eth0`** (`172.30.0.0/24`) ligando **todos** os contêineres direto entre si por fora da topologia — como uma "porta dos fundos" administrativa (*gerência fora de banda*: usada só para você rodar `docker exec`, abrir portas no navegador do Windows, baixar pacotes e enviar SMTP, jamais para o tráfego da loja ou monitoramento).
 
 ### 2) O que acontece se o monitoramento ou a loja usarem a `eth0`?
 Imagine que o professor quer testar a **Falha 1**: ele corta o cabo WAN entre Filial e Matriz.
