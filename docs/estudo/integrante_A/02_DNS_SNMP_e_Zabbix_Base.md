@@ -9,13 +9,27 @@ Aqui você aprende as 3 peças de serviço e monitoramento que ficam do lado da 
 ### 1) Por que isso existe?
 Ninguém lembra se a loja fica no IP `172.20.10.20` ou `.21`. O **DNS (*Domain Name System*)** é a **agenda telefônica da rede** (porta **`53`**): você pergunta *"qual é o número de `loja.cafeplanalto.lab`?"* e ele responde `172.20.10.20`.
 
-### 2) Onde está no projeto?
+### 2) Como a consulta chega até o CoreDNS? (Quem lê o `Corefile`?)
+- **Quem lê o arquivo `Corefile` é apenas o programa CoreDNS**, nunca os outros computadores da rede. Quando o contêiner `dns` sobe, esse arquivo é montado em `/etc/coredns/Corefile`, e o CoreDNS fica escutando pedidos na **porta `53` (UDP/TCP)** no IP **`172.20.10.10`**.
+- **Como os clientes e servidores chegam até `172.20.10.10:53`?** Por dois caminhos:
+  1. **Automático (via Sistema Operacional — `/etc/resolv.conf`):** todo Linux tem um arquivo `/etc/resolv.conf` com `nameserver 172.20.10.10`. Quando qualquer programa (`curl`, navegador, `k6`) precisa abrir `loja.cafeplanalto.lab`, o sistema operacional consulta esse IP na porta `53` antes de enviar o pedido HTTP.
+  2. **Direto (chamando o IP e porta explicitamente):** nos testes com `dig @172.20.10.10 loja.cafeplanalto.lab +short`, na sonda do Blackbox Exporter (`dns_cafeplanalto` apontando para `172.20.10.10:53`) e no item `net.dns` do Zabbix.
+
+```text
+[cliente-carga / sonda] quer abrir http://loja.cafeplanalto.lab
+  1) Olha /etc/resolv.conf -> descobre que o DNS fica em 172.20.10.10
+  2) Envia pacote UDP porta 53 (r-filial -> WAN -> r-matriz -> dns 172.20.10.10:53)
+  3) Programa CoreDNS lê o Corefile da memória e responde: "172.20.10.20"
+  4) Só agora o cliente abre o HTTP para 172.20.10.20:80 (web)
+```
+
+### 3) Onde está no projeto?
 Em [`integrante_A/dns/Corefile`](../../integrante_A/dns/Corefile), o CoreDNS (nó `dns` no IP `172.20.10.10`) guarda o mapa de nomes de toda a empresa:
 - `loja.cafeplanalto.lab` → `172.20.10.20` (`web` Nginx)
 - `api.cafeplanalto.lab` → `172.20.10.21`
 - `db.cafeplanalto.lab` → `172.20.10.22`
 
-### 3) Valide em 10 segundos + "E se eu tirasse isso?"
+### 4) Valide em 10 segundos + "E se eu tirasse isso?"
 ```bash
 sudo docker exec clab-cafeplanalto-dns dig @172.20.10.10 loja.cafeplanalto.lab +short
 # Saída esperada: 172.20.10.20

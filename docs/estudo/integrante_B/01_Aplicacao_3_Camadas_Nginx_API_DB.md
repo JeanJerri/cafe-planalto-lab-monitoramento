@@ -39,35 +39,40 @@ Toda conversa HTTP tem 4 peças simples:
 
 ## 3. Por que dividimos a Loja em 3 Camadas (`web → api → db`)?
 
+Traduzindo para os nomes mais comuns do dia a dia de desenvolvimento web:
+- **`web` (Nginx)** = **Front-end + Proxy Reverso** (entrega o site HTML/CSS/JS ao navegador e repassa as chamadas de dados para a API).
+- **`api` (FastAPI)** = **Back-end** (executa as regras da loja, valida os dados, mede métricas e grava os logs).
+- **`db` (PostgreSQL)** = **Banco de Dados** (armazena os produtos e pedidos com persistência em disco).
+
 ```text
   Navegador / Filial
          │  HTTP :80 (loja.cafeplanalto.lab)
          ▼
-  [1] WEB — Nginx (172.20.10.20)
-         │  Recepção: entrega index.html, repassa /produtos e /pedidos, cria X-Trace-Id
+  [1] WEB — Nginx (172.20.10.20)  ── Front-end + Recepção (proxy reverso)
+         │  Entrega index.html no "/", repassa /produtos e /pedidos, cria X-Trace-Id
          ▼  HTTP :8000
-  [2] API — FastAPI + Uvicorn (172.20.10.21)
-         │  Cérebro: regras da loja, métricas, logs JSON e botão /admin/caos
+  [2] API — FastAPI + Uvicorn (172.20.10.21)  ── Back-end (cérebro)
+         │  Regras da loja, métricas, logs JSON e botão /admin/caos
          ▼  TCP :5432
-  [3] DB — PostgreSQL (172.20.10.22)
-            Cofre: guarda produtos e pedidos no disco mesmo se reiniciar
+  [3] DB — PostgreSQL (172.20.10.22)  ── Banco de Dados (cofre)
+            Guarda produtos e pedidos no disco mesmo se reiniciar
 ```
 
-### Camada 1: `web` — Nginx ([`integrante_B/web/`](../../../integrante_B/web/))
-- **Por que não ligar direto na API?** O Nginx funciona como **recepcionista (proxy reverso)** na porta padrão `80`:
-  - Quem abre `/` recebe o site visual ([`index.html`](../../../integrante_B/web/html/index.html), 100% offline sem depender da internet).
-  - Quem chama `/produtos`, `/pedidos`, `/health` ou `/admin/caos` é encaminhado para a API na porta `8000` ([`default.conf.template`](../../../integrante_B/web/templates/default.conf.template)).
+### Camada 1: `web` — Front-end + Proxy Reverso Nginx ([`integrante_B/web/`](../../../integrante_B/web/))
+- **Por que o Nginx faz 2 papéis ao mesmo tempo?** Na porta `80` ele funciona tanto como **servidor do front-end** quanto como **recepcionista (proxy reverso)** para o back-end:
+  - Quem abre `/` recebe o front-end visual ([`index.html`](../../../integrante_B/web/html/index.html), 100% offline sem depender da internet).
+  - Quem chama `/produtos`, `/pedidos`, `/health` ou `/admin/caos` é encaminhado por dentro para a `api` na porta `8000` ([`default.conf.template`](../../../integrante_B/web/templates/default.conf.template)). Assim, quem acessa de fora só precisa conhecer um endereço (`loja.cafeplanalto.lab`).
   - Ele também carimba um código de rastreio **`X-Trace-Id`** em cada requisição e expõe um painel técnico interno na porta `8080/nginx_status` (`stub_status`) para monitoramento.
 - **Valide em 10 segundos:** abra `http://127.0.0.1:8089/nginx_status` e veja o total de requisições entrando em tempo real.
 
-### Camada 2: `api` — FastAPI ([`integrante_B/api/`](../../../integrante_B/api/))
+### Camada 2: `api` — Back-end FastAPI ([`integrante_B/api/`](../../../integrante_B/api/))
 - **FastAPI** define as rotas (`/produtos`, `/pedidos`, `/health`, `/metrics`, `/admin/caos`). **Pydantic** ([`models.py`](../../../integrante_B/api/src/models.py)) barra dados inválidos antes de entrarem (ex.: quantidade negativa). **Uvicorn** recebe várias conexões ao mesmo tempo de forma assíncrona (`await asyncio.sleep` faz esperar sem travar outros clientes).
 - **O segredo do `observability_and_chaos_middleware` ([`main.py`](../../../integrante_B/api/src/main.py)):** imagine uma **catraca na entrada/saída** da API. Toda requisição passa por ela:
   1. Liga um cronômetro e lê o `X-Trace-Id`.
   2. Se a rota não for protegida, aplica a lentidão ou erro 500 do `/admin/caos`.
   3. Executa a rota e, na saída, **soma os contadores do Prometheus + imprime 1 linha JSON no terminal (`stdout`)**.
 
-### Camada 3: `db` — PostgreSQL ([`integrante_B/db/`](../../../integrante_B/db/))
+### Camada 3: `db` — Banco de Dados PostgreSQL ([`integrante_B/db/`](../../../integrante_B/db/))
 - O [`init.sql`](../../../integrante_B/db/init.sql) cria as tabelas `produtos` e `pedidos` e cadastra os 5 cafés.
 - **O que é o Pool de Conexões ([`repository.py`](../../../integrante_B/api/src/repository.py))?** Abrir uma porta nova para o banco a cada clique é lento; o *pool* deixa alguns "guichês abertos" prontos para reuso.
 - **Por que nossa API não morre na Falha 4 (`docker stop db`)?** Configuramos `pool_timeout=3.0s` e `check_connection`. Se o banco cair, a API devolve **`503 Service Unavailable`** rapidamente (sem travar) e, quando o banco volta, reconecta sozinha sem precisar reiniciar a API!
