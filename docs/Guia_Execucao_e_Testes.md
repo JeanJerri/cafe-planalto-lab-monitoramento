@@ -236,7 +236,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r api/requirements.txt pytest httpx
 pytest -v api/tests observability/tests
-# Esperado: 21 passed
+# Esperado: 22 passed
 ```
 Para encerrar os contêineres da Parte B (adicione `-v` apenas se quiser zerar o banco e o histórico do Prometheus):
 ```bash
@@ -406,7 +406,7 @@ O comando `make up` (`scripts/up-integracao.sh`) faz tudo em ordem segura:
 2. Executa `bootstrap-integracao.sh` na 1ª subida do zero (ou `start-lab.sh` quando o ambiente base já existe), garantindo os 9 nós Containerlab e os 4 contêineres Zabbix.
 3. Sobe os 10 contêineres de observabilidade da Parte B (`docker-compose.integracao.yml` — sidecars `nginx-exporter`/`postgres-exporter` + `.20–.27` na `macvlan`) usando `prometheus.clab.yml`.
 4. Roda automaticamente `make verify` (`scripts/verify-integracao.sh`):
-   - Confirma todos os **23 contêineres ativos** (`9` Containerlab + `4` Zabbix + `10` Parte B).
+   - Confirma todos os **23 contêineres ativos** (`9` Containerlab + `4` Zabbix + `10` Parte B), incluindo `nginx-exporter` (`.28`) e `postgres-exporter` (`.29`) na `macvlan` para resistirem à Falha 4.
    - **Auditoria Anti-`eth0`:** garante que nenhum contêiner de monitoramento recebeu IP `172.30.0.x` e que a rota `default` do Prometheus sai `via 172.20.99.1` (`r-matriz`).
    - Valida **`10/10` jobs `UP`** no Prometheus (`http://127.0.0.1:9090/targets`), **`probe_success == 1`** em HTTP/DNS/ICMP pela Filial e resposta HTTP em Loja (`:8088`), Zabbix (`:8080`), Grafana (`:3000`), Loki (`:3100`) e Alertmanager (`:9093`).
 
@@ -421,7 +421,34 @@ make down   # Desmonta enlaces Containerlab (--cleanup) e compose A/B SEM -v (vo
 
 ---
 
-## 6. Cola Rápida do Dia a Dia: Como Parar e Voltar
+## 6. Ensaiar as 7 Falhas do Catálogo Ao Vivo (Fase 5)
+
+Com o ambiente unificado no ar (`make up`), ensaie todas as falhas usando [`scripts/caos.sh`](../scripts/caos.sh) e acompanhando o roteiro detalhado em [`docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md`](estudo/07_Ensaios_de_Caos_e_Arguicao.md):
+
+```bash
+cd ~/Projeto_Final
+
+# Ver status das 7 condicoes de falha
+make caos-status
+
+# Injetar uma falha de 1 a 7 (ex.: 1=WAN down, 2=Rota del, 3=netem, 4=DB stop, 5=API lenta, 6=Erros 500, 7=DNS fora)
+sudo bash scripts/caos.sh inject 1
+
+# Acompanhar Zabbix (:8080), Prometheus (:9090/alerts), Grafana (:3000) e Alertmanager (:9093)
+# Depois restaurar a falha especifica (ou todas de uma vez com 'make caos-restore'):
+sudo bash scripts/caos.sh restore 1
+make caos-restore
+```
+
+### Coletar consumo real de CPU/RAM para o Relatório Comparativo
+```bash
+docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+```
+Anote os valores e tempos de detecção diretamente em [`docs/Relatorio_Comparativo_Base.md`](Relatorio_Comparativo_Base.md).
+
+---
+
+## 7. Cola Rápida do Dia a Dia: Como Parar e Voltar
 
 Agora que você já configurou tudo uma vez (`.env`, imagens e volumes), **não precisa refazer a instalação nem o build** toda vez que parar para descansar ou desligar o notebook. Use apenas os comandos abaixo.
 
@@ -431,15 +458,16 @@ sudo hwclock -s   # Sincroniza o relógio do WSL2 com o Windows
 docker ps         # Confere se o Docker está ativo e o que está rodando
 ```
 
-### 6.1 Ambiente Completo Integrado (Recomendado — Fase 4)
+### 7.1 Ambiente Completo Integrado (Recomendado — Fases 4 e 5)
 ```bash
 cd ~/Projeto_Final
-make up      # Recria bridges, enlaces Containerlab, macvlan Zabbix, Prometheus/Grafana e valida 10/10!
-make stop    # Pausa rapido no fim do dia preservando bancos e metricas
-make down    # Desmonta tudo limpo preservando cafeplanalto-zabbix-postgres-data e volumes clab
+make up            # Recria bridges, enlaces Containerlab, macvlan Zabbix, Prometheus/Grafana e valida 10/10!
+make caos-restore  # Garante que nenhuma falha simulada ficou ativa
+make stop          # Pausa rapido no fim do dia preservando bancos e metricas
+make down          # Desmonta tudo limpo preservando cafeplanalto-zabbix-postgres-data e volumes clab
 ```
 
-### 6.2 Parte B Isolada (Desenvolvimento Local em `integrante_B/`)
+### 7.2 Parte B Isolada (Desenvolvimento Local em `integrante_B/`)
 * **Parar tudo (mantém pedidos, métricas e configurações salvos):**
   ```bash
   cd ~/Projeto_Final/integrante_B
@@ -461,7 +489,7 @@ make down    # Desmonta tudo limpo preservando cafeplanalto-zabbix-postgres-data
   docker compose down -v
   ```
 
-### 6.3 Parte A — Topologia Integrada (`start-lab.sh`: Containerlab + Agent 2 + Macvlan Zabbix)
+### 7.3 Parte A — Topologia Integrada (`start-lab.sh`: Containerlab + Agent 2 + Macvlan Zabbix)
 > **Atenção ao reiniciar o PC:** as bridges Linux (`sw-servicos`, `sw-filial`, `sw-gerencia`) e os enlaces veth somem quando você reinicia o Windows/WSL2. O script [`start-lab.sh`](../integrante_A/start-lab.sh) restaura tudo automaticamente (bridges, enlaces, IPs/rotas, `DOCKER-USER`, `snmpd`, `zabbix_agent2`, `macvlan` e pilha Zabbix) preservando o banco!
 
 * **Voltar a rodar tudo da Parte A após reiniciar o Windows/WSL2 (ou após parada normal):**
@@ -476,7 +504,7 @@ make down    # Desmonta tudo limpo preservando cafeplanalto-zabbix-postgres-data
   ```
 *(Dica: após `containerlab destroy`, na próxima vez que quiser recriar do zero a topologia integrada, rode `sudo bash bootstrap-integracao.sh` ou `sudo bash start-lab.sh` conforme os contêineres ainda existam ou não.)*
 
-### 6.4 Parte A — Topologia mínima isolada (`topology.yml`, opcional)
+### 7.4 Parte A — Topologia mínima isolada (`topology.yml`, opcional)
 * **Parar a topologia mínima:**
   ```bash
   cd ~/Projeto_Final/integrante_A

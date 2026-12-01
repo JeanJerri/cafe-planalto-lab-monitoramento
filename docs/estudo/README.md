@@ -39,9 +39,11 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
 9. [**B5 — Grafana Provisionado como Código, USE, RED, Negócio e SLOs**](integrante_B/05_Grafana_USE_RED_Negocio_e_SLOs.md)
    - Como os 4 dashboards nascem do Git sem clicar na interface e como funcionam USE, RED, Negócio, Disponibilidade `99,5%`, Latência `p95 < 300ms` e *Error Budget*.
 10. [**B6 — Integração Unificada Containerlab (`macvlan` + Sidecars + `gw_priority`)**](integrante_B/06_Integracao_Unificada_Fase4.md)
-   - Como Zabbix e Prometheus/Grafana dividem a `macvlan` (`sw-gerencia`), exporters sidecar (`container:`), prioridade de rota (`gw_priority`) e verificação anti-`eth0`.
+   - Como Zabbix e Prometheus/Grafana dividem a `macvlan` (`sw-gerencia`), exporters resilientes na `macvlan`, prioridade de rota (`gw_priority`) e verificação anti-`eth0`.
 
-*(O módulo `07 — Ensaios de Caos e Arguição` será adicionado na Fase 5.)*
+### Preparação Final — Caos ao Vivo, Arguição e Relatório
+11. [**07 — Ensaios das 7 Falhas Ao Vivo e Guia de Arguição**](07_Ensaios_de_Caos_e_Arguicao.md)
+   - Roteiro cronometrado dos 20 minutos, o que observar no Zabbix e no Grafana/Loki em cada uma das 7 falhas (`scripts/caos.sh`), causa raiz vs. sintoma e banco de perguntas cruzadas para a arguição.
 
 ---
 
@@ -54,5 +56,5 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
 | **Z. Zabbix (Z1–Z8)** | 25 pts | **Integrante A (pronto)** | `integrante_A/zabbix/`, `integrante_A/snmp/`, `integrante_A/evidencias/` |
 | **P. Prometheus + Grafana (P1–P4)** | 20 pts | **Integrante B (pronto)** | `integrante_B/observability/`, `integrante_B/docker-compose.integracao.yml` |
 | **O. Observabilidade / Loki / SLOs (O1–O3)** | 10 pts | **Integrante B (pronto)** | `integrante_B/observability/{loki,promtail,grafana}` |
-| **Falhas ao vivo (2 sorteadas)** | 12 pts | **Ambos** | Fase 4 unificada via `make up`; ensaios integrados na Fase 5 |
-| **Relatório comparativo e README** | 8 pts | **Ambos (invertido)** | `README.md` raiz pronto; relatório comparativo na Fase 5 |
+| **Falhas ao vivo (2 sorteadas)** | 12 pts | **Ambos (pronto p/ ensaio)** | `scripts/caos.sh` + [`07_Ensaios_de_Caos_e_Arguicao.md`](07_Ensaios_de_Caos_e_Arguicao.md) |
+| **Relatório comparativo e README** | 8 pts | **Ambos (base pronta)** | `README.md` raiz + [`docs/Relatorio_Comparativo_Base.md`](../Relatorio_Comparativo_Base.md) |

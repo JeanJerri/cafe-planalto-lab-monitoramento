@@ -1,0 +1,94 @@
+# Relatório Técnico Comparativo — Café Planalto (Base Estruturada)
+
+> **Como usar este arquivo:** este documento já reúne toda a parte técnica verificada do projeto conforme exigido pelo enunciado (pág. 14: 6 a 10 páginas em PDF). Após rodarem os ensaios ao vivo no WSL2, preencham apenas os blocos marcados com **`[INSERIR ...]`** (tempos de detecção medidos, prints e resultado do `docker stats --no-stream`), revisem em dupla de forma invertida e exportem para PDF.
+
+---
+
+## 1. Visão Geral, Topologia e Plano de Endereçamento (Requisito I4)
+
+A **Café Planalto** opera duas unidades interligadas por enlace WAN dedicado:
+- **Matriz (`172.20.10.0/24` e `172.20.99.0/24`):** hospeda a aplicação em 3 camadas (`web` Nginx `.20`, `api` FastAPI `.21`, `db` PostgreSQL `.22`), DNS interno (`dns` CoreDNS `.10`) e toda a LAN de Gerência (Zabbix `.10–.12`, Proxy Squid `.13`, Prometheus `.20`, Alertmanager `.21`, Grafana `.22`, Loki `.23`, Exporters `.24–.25`/`.28–.29`, Promtail `.26`, `web-gateway` `.27` e `host-gerencia` `.100`).
+- **Filial (`172.20.20.0/24`):** hospeda o gerador contínuo de carga (`cliente-carga` k6 `.20`) e a sonda remota (`sonda` Blackbox Exporter `.30`).
+- **Enlace WAN (`10.0.0.0/30`):** interliga `r-matriz` (`10.0.0.1`) e `r-filial` (`10.0.0.2`).
+
+### Tabela de Rotas Estáticas (`net.ipv4.ip_forward = 1` nos roteadores)
+
+| Equipamento / Grupo | Destino | Próximo Salto (`via`) | Interface |
+| --- | --- | --- | --- |
+| `r-matriz` | `172.20.20.0/24` (LAN Filial) | `10.0.0.2` | `eth1` (WAN) |
+| `r-filial` | `172.20.10.0/24` (LAN Serviços) | `10.0.0.1` | `eth1` (WAN) |
+| `r-filial` | `172.20.99.0/24` (LAN Gerência) | `10.0.0.1` | `eth1` (WAN) |
+| Hosts LAN Serviços | `172.20.0.0/16` e `10.0.0.0/30` | `172.20.10.1` | `eth1` |
+| Hosts LAN Filial | `172.20.0.0/16` e `10.0.0.0/30` | `172.20.20.1` | `eth1` |
+| Gerência (`host-gerencia` + pilha `macvlan`) | `172.20.0.0/16` e `10.0.0.0/30` (ou `default`) | `172.20.99.1` | `eth1` / `macvlan` |
+
+### Diagrama da Topologia
+```text
+  [Filial 172.20.20.0/24]                 [WAN 10.0.0.0/30]              [Matriz 172.20.10.0/24 + .99.0/24]
+  cliente-carga (.20) ─┐                                               ┌─ sw-servicos ─ dns(.10), web(.20), api(.21), db(.22)
+                       ├─ sw-filial ─ [r-filial (.2)] ════ [r-matriz (.1)]
+  sonda Blackbox (.30) ┘                                               └─ sw-gerencia ─ Zabbix (.10-.13) + Obs B (.20-.29)
+```
+
+---
+
+## 2. Principais Decisões de Projeto
+
+1. **Garantia da Regra de Ouro (`eth0` vs. rede de dados):** rotas específicas `/16` e `/30` nos nós Containerlab sobrepõem o `/0` da `eth0` (*Longest Prefix Match*), e toda a gerência (`Zabbix` + `Prometheus/Grafana/Loki`) opera conectada na `macvlan` `zabbix-gerencia` presa à `sw-gerencia`, mantendo `gw_priority: 100` para garantir `default via 172.20.99.1` no Prometheus.
+2. **Sincronismo `wait-data.sh` e firewall `DOCKER-USER`:** o script `wait-data.sh` impede que Nginx/API/DB/k6 iniciem antes do Containerlab subir a `eth1`, e regras `iptables DOCKER-USER` liberam comutação nas bridges `sw-servicos`, `sw-filial` e `sw-gerencia`.
+3. **Resiliência de saída de alertas:** no Zabbix, o `telegram-proxy` (Squid `172.20.99.13:3128`) autoriza estritamente `CONNECT` de `172.20.99.10 -> api.telegram.org:443`. No Alertmanager, `gw_priority: 100` na `obs-acesso` + `dns: [8.8.8.8, 1.1.1.1]` assegura envio SMTP mesmo na queda do DNS interno (Falha 7).
+4. **Exporters dedicados na `macvlan`:** posicionar `nginx-exporter` (`.28`) e `postgres-exporter` (`.29`) na `macvlan` em vez de acoplados ao namespace do banco garante que `pg_up == 0` continue reportado mesmo após `docker stop clab-cafeplanalto-db` (Falha 4).
+5. **Provisionamento como Código (IaC):** regras, dashboards Grafana JSON, datasources, template SNMP customizado (`template_net_generic_snmp_custom.yaml` com filtro `^eth[1-9][0-9]*$` e chaves dinâmicas `wan.rx/tx[eth1]`) e mapa YAML versionados no Git, além de retenção TSDB de `7d` no Prometheus e Loki.
+
+---
+
+## 3. SLOs Definidos e Justificados (Requisito O3)
+
+| SLO | Indicador (SLI) | Meta & *Error Budget* | Justificativa de Negócio |
+| --- | --- | --- | --- |
+| **Disponibilidade HTTP** | Proporção de requisições na API sem erro `5xx` (`http_requests_total{status!~"5.."}` / total) | **99,5%** (Orçamento de erro: **0,5%** ≈ `3,6 h` em 30 dias) | Evita perda silenciosa de vendas mantendo margem realista para manutenções planejadas sem fadiga de alertas. |
+| **Latência de Resposta (`p95`)** | Percentil 95 de duração nas rotas `/produtos` e `/pedidos` (`le="0.3"`) | **p95 < 300 ms** em pelo menos **95%** das janelas (Orçamento: **5%**) | Garante navegação fluida no catálogo e finalização rápida de pedidos mesmo atravessando o enlace WAN Filial–Matriz. |
+
+---
+
+## 4. Resultado dos Ensaios do Catálogo de Falhas (7 Cenários)
+
+> *Preencher após executar `sudo bash scripts/caos.sh inject <1..7>` no WSL2.*
+
+| # | Falha Simulada | Comportamento no Zabbix | Comportamento no Prometheus / Grafana / Loki | Tempo Detecção | Causa Raiz Identificada |
+| --- | --- | --- | --- | --- | --- |
+| **1** | Queda WAN (`eth1 down`) | SNMP `DOWN`, mapa vermelho, dependência evita cascata, alerta Telegram | `EnlaceWANOuSondaIndisponivel` (`up==0`), `inhibit_rules` suprime sintomas, e-mail SMTP | `[INSERIR Xs]` | Interface `eth1` da WAN inativa |
+| **2** | Rota removida (`ip route del`) | SNMP continua `UP`; falha ICMP nos hosts da Filial | Sonda Filial `up==0`; tráfego de volta da Matriz para `.20.x` cai | `[INSERIR Xs]` | Rota `172.20.20.0/24` ausente em `r-matriz` |
+| **3** | Latência/perda WAN (`tc netem`) | Aumento de `icmppingsec` (~300ms) e `icmppingloss` (~5%) | `LatenciaAltaSondaHTTP` (`>0.3s`); `duracao_ms` na API Matriz segue normal | `[INSERIR Xs]` | Congestionamento/perda no link WAN |
+| **4** | DB parado (`docker stop db`) | Agent 2 / PostgreSQL fora em `.22`; cenário web `503` | `BancoPostgreSQLFora` (`pg_up==0`), `5xx` sobe, Loki mostra erro de conexão PG | `[INSERIR Xs]` | Banco PostgreSQL indisponível |
+| **5** | API lenta (`latencia_ms=800`) | Cenário web acusa resposta > 800ms; ICMP/SNMP normais | `LatenciaP95AcimaDoSLO` e `LatenciaAltaSondaHTTP`; `Error Budget` cai; `/health` 200 | `[INSERIR Xs]` | Lentidão interna na API FastAPI |
+| **6** | Erros 500 (`taxa_erro=0.2`) | Cenário web falha intermitentemente | `TaxaDeErros5xxAlta`, 1-clique do RED abre logs `"status":500` no Loki | `[INSERIR Xs]` | Exceções HTTP 500 na API |
+| **7** | DNS fora (`docker stop dns`) | Item `net.dns` e host `dns` falham; loja falha por nome | `DNSInternoFalhando` (`blackbox_dns == 0`), serviços ativos por IP, Alertmanager envia e-mail | `[INSERIR Xs]` | Serviço CoreDNS (`.10:53`) parado |
+
+`[INSERIR 2–3 PRINTS PRINCIPAIS: Mapa Zabbix em falha, Dashboard RED + Loki 1-clique e Dashboard SLOs / Error Budget]`
+
+---
+
+## 5. Comparação Crítica: Zabbix 8.0 vs. Prometheus + Grafana + Loki
+
+| Dimensão | Zabbix 8.0 LTS | Prometheus + Alertmanager + Grafana + Loki |
+| --- | --- | --- |
+| **Modelo de coleta** | Híbrido (**Pull** via SNMP/Agent passivo/ICMP + **Push** via Agent ativo/traps) | Predominantemente **Pull** (`/metrics` HTTP em intervalo fixo `15s`) + Blackbox para sondas externas |
+| **Agente vs. Exporter** | 1 único daemon (`zabbix_agent2`) com plugins embutidos (`PostgreSQL`, etc.) | Aplicação instrumentada (`/metrics`) + exporters modulares por tecnologia (`nginx`, `postgres`, `node`, `cadvisor`) |
+| **Modelo de dados** | Relacional (PostgreSQL: itens, hosts, triggers, histórico e *trends*) | Séries temporais multidimensionais por labels (TSDB v2 Prometheus) + logs JSON indexados por stream (Loki TSDB v13) |
+| **Monitoramento de rede** | **Excelente:** LLD nativo para SNMP v2c/v3, mapas de topologia e ICMP nativo | Básico via Blackbox (`icmp`/`dns`) ou `snmp_exporter` adicional; não possui mapas nativos equivalentes |
+| **Aplicação, logs e SLOs** | Focado em disponibilidade sintética (cenário web); sem PromQL/histogramas nativos nem correlação fluida com logs | **Excelente:** histogramas `p95`, métricas de negócio, PromQL, SLOs/Error Budget e salto de 1 clique de pico HTTP para logs JSON no Loki |
+| **Alertas e supressão** | Triggers ricas com **árvore de dependências** entre hosts (evita cascata) | Regras declarativas em YAML (`for:`) + agrupamento e `inhibit_rules` baseadas em labels no Alertmanager |
+| **Curva de aprendizado e IaC** | Interface web intuitiva no início, porém configuração plena em código exige exportação/importação XML/YAML | Curva inicial maior (YAML + PromQL/LogQL), mas **100% Provisionamento como Código (GitOps)** nativo e reprodutível |
+| **Consumo de recursos** | `[INSERIR RAM/CPU Zabbix Server + Web + Postgres via docker stats]` | `[INSERIR RAM/CPU Prometheus + Loki + Grafana + Exporters via docker stats]` |
+
+> **Comando pronto para coletar a tabela de recursos no WSL2:**
+> `docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"`
+
+---
+
+## 6. Recomendação Final à Diretoria da Café Planalto
+
+Nenhuma das ferramentas deve substituir integralmente a outra no ambiente da **Café Planalto**. A arquitetura mais eficiente para produção combina **as duas de forma complementar**:
+- **Zabbix 8.0 LTS** como sistema principal de **Infraestrutura e Redes** (roteadores via SNMP + LLD, links WAN via ICMP, mapa topológico de noc e prevenção de tempestade de alertas por dependências físicas).
+- **Prometheus + Alertmanager + Grafana + Loki** como plataforma principal de **Observabilidade da Aplicação e Experiência do Usuário** (métricas RED e de Negócio, latência real `p95`, *SLOs / Error Budget*, sondas ponta a ponta na Filial e correlação imediata de erros 5xx com logs JSON estruturados).

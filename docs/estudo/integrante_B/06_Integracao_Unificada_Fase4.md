@@ -21,17 +21,18 @@ Em [`integrante_B/docker-compose.integracao.yml`](../../../integrante_B/docker-c
 
 ---
 
-## 2. Exporters Sidecar na LAN Serviços (`network_mode: "container:..."`)
+## 2. Exporters na LAN Gerência (Resiliência na Falha 4) vs. Sidecars
 
 ### 1) Por que isso existe?
-O `web` (Nginx) e o `db` (PostgreSQL) já rodam como nós Containerlab definidos pela Integrante A em [`topology.integracao.yml`](../../../integrante_A/infra/topology.integracao.yml), sem expor os exporters do Prometheus lá dentro. Como monitorar Nginx (`:9113`) e PostgreSQL (`:9187`) sem editar os arquivos originais da Integrante A?
+O `web` (Nginx) e o `db` (PostgreSQL) já rodam como nós Containerlab definidos pela Integrante A em [`topology.integracao.yml`](../../../integrante_A/infra/topology.integracao.yml), sem expor os exporters do Prometheus lá dentro. Como monitorar Nginx (`:9113`) e PostgreSQL (`:9187`) sem alterar os arquivos da Integrante A e **sem quebrar na Falha 4**?
 
-### 2) Como funciona?
-Usando o padrão **Sidecar** (`network_mode: "container:clab-cafeplanalto-web"` e `"container:clab-cafeplanalto-db"`):
-- O contêiner do exporter nasce "grampeado" na **mesma placa de rede (`localhost` e `eth1`)** do nó da loja!
-- Assim, o **`nginx-exporter`** consulta `http://127.0.0.1:8080/nginx_status` localmente e passa a responder automaticamente na porta **`9113` do IP `172.20.10.20`**.
-- O **`postgres-exporter`** consulta `127.0.0.1:5432` localmente e passa a responder na porta **`9187` do IP `172.20.10.22`**.
-- O [`prometheus.clab.yml`](../../../integrante_B/observability/prometheus/prometheus.clab.yml) já aponta exatamente para `172.20.10.20:9113` e `172.20.10.22:9187`!
+### 2) Como funciona na prática?
+- Se prendêssemos o `postgres-exporter` dentro da rede do contêiner `db` (*sidecar*), ao rodar `docker stop clab-cafeplanalto-db` (Falha 4) a rede dele morreria junto — o Prometheus veria só `up == 0` em vez do alerta específico **`BancoPostgreSQLFora` (`pg_up == 0`)**!
+- Por isso, em [`docker-compose.integracao.yml`](../../../integrante_B/docker-compose.integracao.yml), subimos os dois na **`zabbix-gerencia` (`macvlan`)** com `gw_priority: 100`:
+  - **`nginx-exporter` (`172.20.99.28:9113`):** consulta `http://172.20.10.20:8080/nginx_status` atravessando o `r-matriz`.
+  - **`postgres-exporter` (`172.20.99.29:9187`):** consulta `172.20.10.22:5432` atravessando o `r-matriz`.
+- Assim, quando o banco para na Falha 4, o `postgres-exporter` **continua vivo** reportando **`pg_up == 0`** e volta a `1` sozinho quando o banco reinicia!
+- O [`prometheus.clab.yml`](../../../integrante_B/observability/prometheus/prometheus.clab.yml) aponta exatamente para `172.20.99.28:9113` e `172.20.99.29:9187`.
 
 ---
 

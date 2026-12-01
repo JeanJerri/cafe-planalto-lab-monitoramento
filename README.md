@@ -27,9 +27,9 @@ Laboratório prático integrado em **Containerlab + Docker Compose** simulando o
 | Sub-rede / Rede | Componentes e IPs Fixos |
 | --- | --- |
 | **WAN (`/30`)** | `r-matriz` = `10.0.0.1` · `r-filial` = `10.0.0.2` |
-| **LAN Serviços (`172.20.10.0/24`)** | Gateway `.1` · `dns` `.10` · `web` + sidecar `nginx-exporter` `.20` · `api` `.21` · `db` + sidecar `postgres-exporter` `.22` |
+| **LAN Serviços (`172.20.10.0/24`)** | Gateway `.1` · `dns` `.10` · `web` `.20` · `api` `.21` · `db` `.22` |
 | **LAN Filial (`172.20.20.0/24`)** | Gateway `.1` · `cliente-carga` (`k6`) `.20` · `sonda` (Blackbox Exporter) `.30` |
-| **LAN Gerência (`172.20.99.0/24` via `macvlan`)** | Gateway `.1` · `zabbix-server` `.10` · `zabbix-web` `.11` · `postgres` `.12` · `telegram-proxy` `.13` · `prometheus` `.20` · `alertmanager` `.21` · `grafana` `.22` · `loki` `.23` · `node-exporter` `.24` · `cadvisor` `.25` · `promtail` `.26` · `web-gateway` `.27` · `host-gerencia` `.100` |
+| **LAN Gerência (`172.20.99.0/24` via `macvlan`)** | Gateway `.1` · `zabbix-server` `.10` · `zabbix-web` `.11` · `postgres` `.12` · `telegram-proxy` `.13` · `prometheus` `.20` · `alertmanager` `.21` · `grafana` `.22` · `loki` `.23` · `node-exporter` `.24` · `cadvisor` `.25` · `promtail` `.26` · `web-gateway` `.27` · `nginx-exporter` `.28` · `postgres-exporter` `.29` · `host-gerencia` `.100` |
 | **Gerência fora de banda (`eth0`)** | `172.30.0.0/24` — **Regra de Ouro:** estritamente administrativa; **zero** coleta ou tráfego da loja passa por ela |
 
 ---
@@ -47,6 +47,7 @@ Antes da primeira subida no Ubuntu (WSL2 ou Linux nativo), configure os arquivos
 | `make verify` | Confere 23 contêineres ativos, ausência de `172.30.0.x`, `10/10` jobs `UP` no Prometheus, Blackbox e URLs |
 | `make stop` | Pausa pilhas Zabbix/Observabilidade e nós Containerlab (preserva todos os volumes) |
 | `make down` | Desmonta Zabbix/Observabilidade e enlaces Containerlab (`--cleanup`), **sem apagar volumes (`-v` proibido)** |
+| `make caos-status` / `make caos-restore` | Mostra o status das 7 condições de falha e restaura todas as falhas (`scripts/caos.sh inject <1..7>` para testar) |
 | `make local-up` / `make local-down` | Sobe/derruba apenas a stack de desenvolvimento local da Parte B (`integrante_B/docker-compose.yml`) |
 | `make test` | Roda os testes automatizados `pytest` (API + Observabilidade) |
 
@@ -69,6 +70,8 @@ Antes da primeira subida no Ubuntu (WSL2 ou Linux nativo), configure os arquivos
 
 ## 4. Documentação e Estudos
 
-- **Manual Operacional Completo:** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
-- **Trilha de Estudos Completa (`00`, `A1–A3`, `B1–B6`):** [`docs/estudo/README.md`](docs/estudo/README.md)
+- **Manual Operacional Completo (com ensaio das 7 falhas):** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
+- **Trilha de Estudos Completa (`00`, `A1–A3`, `B1–B6`, `07`):** [`docs/estudo/README.md`](docs/estudo/README.md)
+- **Roteiro das 7 Falhas Ao Vivo e Arguição:** [`docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md`](docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md)
+- **Base Estruturada para o Relatório Comparativo (PDF):** [`docs/Relatorio_Comparativo_Base.md`](docs/Relatorio_Comparativo_Base.md)
 - **Detalhes da Parte A (`A_v3`):** [`integrante_A/README.md`](integrante_A/README.md) e [`integrante_A/RECUPERACAO.md`](integrante_A/RECUPERACAO.md)

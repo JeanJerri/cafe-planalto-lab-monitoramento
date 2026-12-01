@@ -39,7 +39,7 @@ Como você faz a **loja e o Prometheus** (`integrante_B/`) e a Integrante A faz 
 | --- | --- | --- |
 | **Cabo WAN (entre prédios)** | `10.0.0.0/30` | `r-matriz` = `.1` · `r-filial` = `.2` |
 | **LAN Serviços (Matriz)** | `172.20.10.0/24` | Roteador `.1` · `dns` `.10` · `web` (Nginx) `.20` · `api` `.21` · `db` (PostgreSQL) `.22` |
-| **LAN Gerência (Matriz)** | `172.20.99.0/24` | Roteador `.1` · Zabbix `.10`–`.12` · Proxy Telegram `.13` · Prometheus `.20` · Alertmanager `.21` · Grafana `.22` · Loki `.23` · Exporters (`node` `.24`, `cAdvisor` `.25`) · Promtail `.26` · `web-gateway` `.27` |
+| **LAN Gerência (Matriz)** | `172.20.99.0/24` | Roteador `.1` · Zabbix `.10`–`.12` · Proxy Telegram `.13` · Prometheus `.20` · Alertmanager `.21` · Grafana `.22` · Loki `.23` · Exporters (`node` `.24`, `cAdvisor` `.25`, `nginx` `.28`, `postgres` `.29`) · Promtail `.26` · `web-gateway` `.27` |
 | **LAN Filial** | `172.20.20.0/24` | Roteador `.1` · `cliente-carga` `.20` · `sonda` (Blackbox) `.30` |
 | **Porta dos fundos (`eth0`)** | `172.30.0.0/24` | Todos os contêineres têm — **só para administração/internet, NUNCA para tráfego da loja ou coleta!** |
 
