@@ -1,0 +1,13 @@
+ARG BASE_IMAGE
+
+FROM zabbix/zabbix-agent2:alpine-8.0.0 AS agent
+
+FROM ${BASE_IMAGE}
+
+USER root
+
+COPY --from=agent \
+    /usr/sbin/zabbix_agent2 \
+    /usr/sbin/zabbix_agent2
+
+RUN zabbix_agent2 -V

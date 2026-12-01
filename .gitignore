@@ -3,8 +3,13 @@
 **/.env
 !*.env.example
 !**/.env.example
+**/app/config/*.env
+!**/app/config/*.env.example
 **/snmp/.community
 **/snmp/snmpd-*.conf
+
+# Dados persistentes locais da integracao Containerlab
+**/app/data/
 
 # Contexto local do agente IDE
 .agente/

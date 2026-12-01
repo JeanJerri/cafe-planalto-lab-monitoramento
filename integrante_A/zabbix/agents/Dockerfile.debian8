@@ -1,0 +1,16 @@
+FROM cafeplanalto/api:agent2-v1
+
+USER root
+
+RUN set -eux; \
+    curl -fsSL \
+      'https://repo.zabbix.com/zabbix/8.0/release/debian/pool/main/z/zabbix-release/zabbix-release_8.0-1+debian13_all.deb' \
+      -o /tmp/zabbix-release.deb; \
+    dpkg -i /tmp/zabbix-release.deb; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+      --no-install-recommends zabbix-agent2; \
+    rm -f /tmp/zabbix-release.deb; \
+    rm -rf /var/lib/apt/lists/*
+
+RUN zabbix_agent2 -V

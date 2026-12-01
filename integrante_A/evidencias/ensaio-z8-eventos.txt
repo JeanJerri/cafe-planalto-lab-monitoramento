@@ -1,0 +1,5 @@
+ eventid | triggerid |    horario_local    |                       problema                       | severity 
+---------+-----------+---------------------+------------------------------------------------------+----------
+      77 |     33557 | 01/12/2026 03:14:37 | WAN: Enlace ou comunicacao com a Filial indisponivel |        5
+(1 row)
+

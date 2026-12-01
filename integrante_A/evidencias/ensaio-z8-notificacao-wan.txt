@@ -1,0 +1,13 @@
+=== INICIO DA FALHA WAN ===
+Tue Dec  1 06:14:05 UTC 2026
+=== WAN RESTAURADA ===
+Tue Dec  1 06:17:35 UTC 2026
+18: eth1@if19: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9500 qdisc noqueue state UP mode DEFAULT group default 
+    link/ether aa:c1:ab:05:cb:7d brd ff:ff:ff:ff:ff:ff link-netnsid 1
+    altname clab-o-52626370e4ad9402
+default via 172.30.0.1 dev eth0 
+10.0.0.0/30 dev eth1 proto kernel scope link src 10.0.0.2 
+172.20.10.0/24 via 10.0.0.1 dev eth1 
+172.20.20.0/24 dev eth2 proto kernel scope link src 172.20.20.1 
+172.20.99.0/24 via 10.0.0.1 dev eth1 
+172.30.0.0/24 dev eth0 proto kernel scope link src 172.30.0.4 

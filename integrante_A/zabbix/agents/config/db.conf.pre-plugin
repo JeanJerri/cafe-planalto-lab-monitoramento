@@ -1,0 +1,9 @@
+Hostname=db
+Server=172.20.99.10
+ListenIP=172.20.10.22
+ListenPort=10050
+LogType=file
+LogFile=/tmp/zabbix_agent2.log
+LogFileSize=5
+PidFile=/tmp/zabbix_agent2.pid
+Timeout=10

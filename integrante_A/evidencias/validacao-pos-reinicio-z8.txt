@@ -1,0 +1,16 @@
+   host   |                name                |       key_       | delay | state | mensagem 
+----------+------------------------------------+------------------+-------+-------+----------
+ r-filial | LAN Filial: Operational status     | lan.status[eth2] | 30s   |     0 | SEM ERRO
+ r-filial | Network interfaces discovery       | net.if.discovery | 2m    |     0 | SEM ERRO
+ r-matriz | LAN Servicos: Operational status   | lan.status[eth2] | 30s   |     0 | SEM ERRO
+ r-matriz | LAN Gerencia: Operational status   | lan.status[eth3] | 30s   |     0 | SEM ERRO
+ r-matriz | Network interfaces discovery       | net.if.discovery | 2m    |     0 | SEM ERRO
+ r-matriz | WAN: Bits received (dynamic index) | wan.rx[eth1]     | 1m    |     0 | SEM ERRO
+ r-matriz | WAN: Bits sent (dynamic index)     | wan.tx[eth1]     | 1m    |     0 | SEM ERRO
+(7 rows)
+
+ eventid |                         name                         | severity 
+---------+------------------------------------------------------+----------
+      77 | WAN: Enlace ou comunicacao com a Filial indisponivel |        5
+(1 row)
+

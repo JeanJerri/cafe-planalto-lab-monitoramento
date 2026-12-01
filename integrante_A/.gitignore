@@ -1,3 +1,6 @@
 zabbix/.env
 snmp/.community
 snmp/snmpd-*.conf
+app/config/*.env
+app/data/
+

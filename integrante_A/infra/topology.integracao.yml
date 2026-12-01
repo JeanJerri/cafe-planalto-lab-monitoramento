@@ -1,0 +1,196 @@
+name: cafeplanalto
+
+mgmt:
+  network: clab-mgmt
+  ipv4-subnet: 172.30.0.0/24
+
+topology:
+  nodes:
+
+    r-matriz:
+      kind: linux
+      image: cafeplanalto/netlab:1.1
+      binds:
+        - ../snmp/snmpd-matriz.conf:/etc/snmp/snmpd.conf:ro
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - ip link set dev eth1 up
+        - ip addr add 10.0.0.1/30 dev eth1
+        - ip link set dev eth2 up
+        - ip addr add 172.20.10.1/24 dev eth2
+        - ip link set dev eth3 up
+        - ip addr add 172.20.99.1/24 dev eth3
+        - ip route add 172.20.20.0/24 via 10.0.0.2
+        - "/bin/sh -c 'snmpd -f -Lo -C -c /etc/snmp/snmpd.conf >/tmp/snmpd.log 2>&1 &'"
+
+    r-filial:
+      kind: linux
+      image: cafeplanalto/netlab:1.1
+      binds:
+        - ../snmp/snmpd-filial.conf:/etc/snmp/snmpd.conf:ro
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - ip link set dev eth1 up
+        - ip addr add 10.0.0.2/30 dev eth1
+        - ip link set dev eth2 up
+        - ip addr add 172.20.20.1/24 dev eth2
+        - ip route add 172.20.10.0/24 via 10.0.0.1
+        - ip route add 172.20.99.0/24 via 10.0.0.1
+        - "/bin/sh -c 'snmpd -f -Lo -C -c /etc/snmp/snmpd.conf >/tmp/snmpd.log 2>&1 &'"
+
+    sw-servicos:
+      kind: bridge
+
+    sw-filial:
+      kind: bridge
+
+    sw-gerencia:
+      kind: bridge
+
+    dns:
+      kind: linux
+      image: cafeplanalto/dns:agent2-v8
+      binds:
+        - ../zabbix/agents/config/dns.conf:/etc/zabbix/cafeplanalto-agent2.conf:ro
+        - ../zabbix/agents/start-agent2.sh:/opt/start-agent2.sh:ro
+        - ../dns/Corefile.integracao:/etc/coredns/Corefile:ro
+      exec:
+        - ip link set dev eth1 up
+        - ip addr add 172.20.10.10/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
+        - /bin/sh /opt/start-agent2.sh
+
+    web:
+      kind: linux
+      image: cafeplanalto/web:agent2-v8
+      binds:
+        - ../zabbix/agents/config/web.conf:/etc/zabbix/cafeplanalto-agent2.conf:ro
+        - ../zabbix/agents/start-agent2.sh:/opt/start-agent2.sh:ro
+        - ../app/config/wait-data.sh:/opt/wait-data.sh:ro
+      entrypoint: /bin/sh /opt/wait-data.sh
+      cmd: '/docker-entrypoint.sh nginx -g "daemon off;"'
+      env:
+        API_UPSTREAM: "172.20.10.21:8000"
+      dns:
+        servers:
+          - 172.20.10.10
+      exec:
+        - ip link set dev eth1 up
+        - ip addr add 172.20.10.20/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
+        - /bin/sh /opt/start-agent2.sh
+
+    api:
+      kind: linux
+      image: cafeplanalto/api:agent2-v8
+      binds:
+        - ../zabbix/agents/config/api.conf:/etc/zabbix/cafeplanalto-agent2.conf:ro
+        - ../zabbix/agents/start-agent2.sh:/opt/start-agent2.sh:ro
+        - ../app/config/wait-data.sh:/opt/wait-data.sh:ro
+      entrypoint: /bin/sh /opt/wait-data.sh
+      cmd: uvicorn src.main:app --host 0.0.0.0 --port 8000 --no-access-log
+      env-files:
+        - ../app/config/api.env
+      dns:
+        servers:
+          - 172.20.10.10
+      exec:
+        - ip link set dev eth1 up
+        - ip addr add 172.20.10.21/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
+        - /bin/sh /opt/start-agent2.sh
+
+    db:
+      kind: linux
+      image: cafeplanalto/db:agent2-v8
+      binds:
+        - ../zabbix/agents/config/db.conf:/etc/zabbix/cafeplanalto-agent2.conf:ro
+        - ../zabbix/agents/start-agent2.sh:/opt/start-agent2.sh:ro
+        - ../app/config/wait-data.sh:/opt/wait-data.sh:ro
+        - ../app/data/postgres:/var/lib/postgresql/data
+      entrypoint: /bin/sh /opt/wait-data.sh
+      cmd: /usr/local/bin/docker-entrypoint.sh postgres
+      env-files:
+        - ../app/config/db.env
+      dns:
+        servers:
+          - 172.20.10.10
+      exec:
+        - ip link set dev eth1 up
+        - ip addr add 172.20.10.22/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.10.1
+        - ip route add 10.0.0.0/30 via 172.20.10.1
+        - /bin/sh /opt/start-agent2.sh
+
+    cliente-carga:
+      kind: linux
+      image: cafeplanalto/loadgen:latest
+      binds:
+        - ../app/config/wait-data.sh:/opt/wait-data.sh:ro
+      entrypoint: /bin/sh /opt/wait-data.sh
+      cmd: /loadgen/entrypoint.sh
+      env:
+        TARGET_URL: "http://loja.cafeplanalto.lab"
+        TARGET_RPS: "10"
+        STARTUP_DELAY: "30"
+      dns:
+        servers:
+          - 172.20.10.10
+      exec:
+        - ip link set dev eth1 up
+        - ip addr add 172.20.20.20/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.20.1
+        - ip route add 10.0.0.0/30 via 172.20.20.1
+
+    sonda:
+      kind: linux
+      image: cafeplanalto/blackbox:latest
+      binds:
+        - ../app/config/wait-data.sh:/opt/wait-data.sh:ro
+      entrypoint: /bin/sh /opt/wait-data.sh
+      cmd: /bin/blackbox_exporter --config.file=/etc/blackbox_exporter/config.yml
+      dns:
+        servers:
+          - 172.20.10.10
+      exec:
+        - ip link set dev eth1 up
+        - ip addr add 172.20.20.30/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.20.1
+        - ip route add 10.0.0.0/30 via 172.20.20.1
+
+    host-gerencia:
+      kind: linux
+      image: cafeplanalto/netlab:1.0
+      dns:
+        servers:
+          - 172.20.10.10
+      exec:
+        - ip link set dev eth1 up
+        - ip addr add 172.20.99.100/24 dev eth1
+        - ip route add 172.20.0.0/16 via 172.20.99.1
+        - ip route add 10.0.0.0/30 via 172.20.99.1
+
+  links:
+
+    # WAN
+    - endpoints: ["r-matriz:eth1", "r-filial:eth1"]
+
+    # LAN Servicos
+    - endpoints: ["r-matriz:eth2", "sw-servicos:sv-rmat"]
+    - endpoints: ["dns:eth1", "sw-servicos:sv-dns"]
+    - endpoints: ["web:eth1", "sw-servicos:sv-web"]
+    - endpoints: ["api:eth1", "sw-servicos:sv-api"]
+    - endpoints: ["db:eth1", "sw-servicos:sv-db"]
+
+    # LAN Filial
+    - endpoints: ["r-filial:eth2", "sw-filial:sf-rfil"]
+    - endpoints: ["cliente-carga:eth1", "sw-filial:sf-cli"]
+    - endpoints: ["sonda:eth1", "sw-filial:sf-sonda"]
+
+    # LAN Gerencia
+    - endpoints: ["r-matriz:eth3", "sw-gerencia:sg-rmat"]
+    - endpoints: ["host-gerencia:eth1", "sw-gerencia:sg-host"]
+

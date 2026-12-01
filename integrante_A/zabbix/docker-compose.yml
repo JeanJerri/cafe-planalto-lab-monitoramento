@@ -32,13 +32,15 @@ services:
     container_name: cafeplanalto-zabbix-server
     restart: unless-stopped
     init: true
-
+    dns:
+      - 172.20.10.10
     environment:
       DB_SERVER_HOST: 172.20.99.12
       DB_SERVER_PORT: "5432"
       POSTGRES_DB: zabbix
       POSTGRES_USER: zabbix
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD ausente no .env}"
+      ZBX_STARTPINGERS: "3"
 
     depends_on:
       postgres-server:

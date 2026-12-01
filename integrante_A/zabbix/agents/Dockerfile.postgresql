@@ -1,0 +1,11 @@
+FROM cafeplanalto/db:agent2-v1
+
+USER root
+
+RUN set -eux; \
+    RELEASE="$(cut -d. -f1,2 /etc/alpine-release)"; \
+    apk add --no-cache \
+      --repository "https://dl-cdn.alpinelinux.org/alpine/v${RELEASE}/community" \
+      zabbix-agent2-plugin-postgresql
+
+RUN apk info -L zabbix-agent2-plugin-postgresql

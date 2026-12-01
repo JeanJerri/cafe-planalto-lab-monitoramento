@@ -1,0 +1,329 @@
+
+=== 1. Verificando o ambiente ===
+
+=== 2. Recuperando as bridges ===
+sw-servicos recriada
+sw-filial recriada
+sw-gerencia recriada
+
+=== 3. Verificando os enlaces ===
+Interface ausente: r-matriz/eth1
+Interface ausente: r-filial/eth1
+Interface ausente: dns/eth1
+Interface ausente: web/eth1
+Interface ausente: api/eth1
+Interface ausente: db/eth1
+Interface ausente: cliente-carga/eth1
+Interface ausente: sonda/eth1
+Interface ausente: host-gerencia/eth1
+Interface ausente: r-matriz/eth2
+Interface ausente: r-matriz/eth3
+Interface ausente: r-filial/eth2
+Porta ausente: sv-rmat
+Porta ausente: sv-dns
+Porta ausente: sv-web
+Porta ausente: sv-api
+Porta ausente: sv-db
+Porta ausente: sf-rfil
+Porta ausente: sf-cli
+Porta ausente: sf-sonda
+Porta ausente: sg-rmat
+Porta ausente: sg-host
+03:26:01 INFO Containerlab started version=0.83.0
+03:26:01 INFO Parsing & checking topology file=topology.integracao.yml
+03:26:01 INFO Applying link change without node lifecycle action node=r-matriz change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=r-filial change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=r-matriz change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=dns change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=web change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=api change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=db change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=r-filial change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-filial change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=cliente-carga change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-filial change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sonda change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-filial change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=r-matriz change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-gerencia change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=host-gerencia change="added link"
+03:26:01 INFO Applying link change without node lifecycle action node=sw-gerencia change="added link"
+03:26:01 INFO Apply plan
+╭─────────────┬───────────────────────────────────────────╮
+│    Action   │                  Details                  │
+├─────────────┼───────────────────────────────────────────┤
+│ added links │ r-filial:eth1 -- r-matriz:eth1            │
+│ added links │ r-matriz:eth2 -- sw-servicos:sv-rmat      │
+│ added links │ dns:eth1 -- sw-servicos:sv-dns            │
+│ added links │ sw-servicos:sv-web -- web:eth1            │
+│ added links │ api:eth1 -- sw-servicos:sv-api            │
+│ added links │ db:eth1 -- sw-servicos:sv-db              │
+│ added links │ r-filial:eth2 -- sw-filial:sf-rfil        │
+│ added links │ cliente-carga:eth1 -- sw-filial:sf-cli    │
+│ added links │ sonda:eth1 -- sw-filial:sf-sonda          │
+│ added links │ r-matriz:eth3 -- sw-gerencia:sg-rmat      │
+│ added links │ host-gerencia:eth1 -- sw-gerencia:sg-host │
+╰─────────────┴───────────────────────────────────────────╯
+O plano contem apenas enlaces ausentes? [s/N] 03:26:20 INFO Containerlab started version=0.83.0
+03:26:20 INFO Parsing & checking topology file=topology.integracao.yml
+03:26:20 INFO Applying link change without node lifecycle action node=r-matriz change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=r-filial change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=r-matriz change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=dns change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=web change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=api change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=db change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-servicos change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=r-filial change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-filial change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=cliente-carga change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-filial change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sonda change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-filial change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=r-matriz change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-gerencia change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=host-gerencia change="added link"
+03:26:20 INFO Applying link change without node lifecycle action node=sw-gerencia change="added link"
+03:26:20 INFO Creating lab directory path=/home/livia/cafeplanalto/infra/clab-cafeplanalto
+03:26:20 INFO Creating link link="r-filial:eth1 -- r-matriz:eth1"
+03:26:20 INFO Created link: r-matriz:eth1 ▪┄┄▪ r-filial:eth1
+03:26:20 INFO Creating link link="r-matriz:eth2 -- sw-servicos:sv-rmat"
+03:26:20 INFO Created link: r-matriz:eth2 ▪┄┄▪ sw-servicos:sv-rmat
+03:26:20 INFO Creating link link="dns:eth1 -- sw-servicos:sv-dns"
+03:26:21 INFO Created link: dns:eth1 ▪┄┄▪ sw-servicos:sv-dns
+03:26:21 INFO Creating link link="sw-servicos:sv-web -- web:eth1"
+03:26:21 INFO Created link: web:eth1 ▪┄┄▪ sw-servicos:sv-web
+03:26:21 INFO Creating link link="api:eth1 -- sw-servicos:sv-api"
+03:26:21 INFO Created link: api:eth1 ▪┄┄▪ sw-servicos:sv-api
+03:26:21 INFO Creating link link="db:eth1 -- sw-servicos:sv-db"
+03:26:21 INFO Created link: db:eth1 ▪┄┄▪ sw-servicos:sv-db
+03:26:21 INFO Creating link link="r-filial:eth2 -- sw-filial:sf-rfil"
+03:26:21 INFO Created link: r-filial:eth2 ▪┄┄▪ sw-filial:sf-rfil
+03:26:21 INFO Creating link link="cliente-carga:eth1 -- sw-filial:sf-cli"
+03:26:21 INFO Created link: cliente-carga:eth1 ▪┄┄▪ sw-filial:sf-cli
+03:26:21 INFO Creating link link="sonda:eth1 -- sw-filial:sf-sonda"
+03:26:21 INFO Created link: sonda:eth1 ▪┄┄▪ sw-filial:sf-sonda
+03:26:21 INFO Creating link link="r-matriz:eth3 -- sw-gerencia:sg-rmat"
+03:26:21 INFO Created link: r-matriz:eth3 ▪┄┄▪ sw-gerencia:sg-rmat
+03:26:21 INFO Creating link link="host-gerencia:eth1 -- sw-gerencia:sg-host"
+03:26:21 INFO Created link: host-gerencia:eth1 ▪┄┄▪ sw-gerencia:sg-host
+03:26:21 INFO Adding host entries path=/etc/hosts
+03:26:21 INFO Adding SSH config for nodes path=/etc/ssh/ssh_config.d/clab-cafeplanalto.conf
+03:26:21 INFO Apply summary
+╭─────────────┬───────────────────────────────────────────╮
+│    Action   │                  Details                  │
+├─────────────┼───────────────────────────────────────────┤
+│ added links │ r-filial:eth1 -- r-matriz:eth1            │
+│ added links │ r-matriz:eth2 -- sw-servicos:sv-rmat      │
+│ added links │ dns:eth1 -- sw-servicos:sv-dns            │
+│ added links │ sw-servicos:sv-web -- web:eth1            │
+│ added links │ api:eth1 -- sw-servicos:sv-api            │
+│ added links │ db:eth1 -- sw-servicos:sv-db              │
+│ added links │ r-filial:eth2 -- sw-filial:sf-rfil        │
+│ added links │ cliente-carga:eth1 -- sw-filial:sf-cli    │
+│ added links │ sonda:eth1 -- sw-filial:sf-sonda          │
+│ added links │ r-matriz:eth3 -- sw-gerencia:sg-rmat      │
+│ added links │ host-gerencia:eth1 -- sw-gerencia:sg-host │
+╰─────────────┴───────────────────────────────────────────╯
+[1m╭[0m[1m─────────────────────────────────[0m[1m┬[0m[1m──────────────────────────────[0m[1m┬[0m[1m─────────[0m[1m┬[0m[1m────────────────[0m[1m╮[0m
+[1m│[0m[1m               Name              [0m[1m│[0m[1m          Kind/Image          [0m[1m│[0m[1m  State  [0m[1m│[0m[1m IPv4/6 Address [0m[1m│[0m
+[1m├[0m[1m─────────────────────────────────[0m[1m┼[0m[1m──────────────────────────────[0m[1m┼[0m[1m─────────[0m[1m┼[0m[1m────────────────[0m[1m┤[0m
+│ clab-cafeplanalto-api           │ linux                        │ running │ 172.30.0.2     │
+│                                 │ cafeplanalto/api:agent2-v8   │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-cliente-carga │ linux                        │ running │ 172.30.0.5     │
+│                                 │ cafeplanalto/loadgen:latest  │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-db            │ linux                        │ running │ 172.30.0.8     │
+│                                 │ cafeplanalto/db:agent2-v8    │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-dns           │ linux                        │ running │ 172.30.0.3     │
+│                                 │ cafeplanalto/dns:agent2-v8   │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-host-gerencia │ linux                        │ running │ 172.30.0.6     │
+│                                 │ cafeplanalto/netlab:1.0      │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-r-filial      │ linux                        │ running │ 172.30.0.4     │
+│                                 │ cafeplanalto/netlab:1.1      │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-r-matriz      │ linux                        │ running │ 172.30.0.7     │
+│                                 │ cafeplanalto/netlab:1.1      │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-sonda         │ linux                        │ running │ 172.30.0.9     │
+│                                 │ cafeplanalto/blackbox:latest │         │ N/A            │
+├─────────────────────────────────┼──────────────────────────────┼─────────┼────────────────┤
+│ clab-cafeplanalto-web           │ linux                        │ running │ 172.30.0.10    │
+│                                 │ cafeplanalto/web:agent2-v8   │         │ N/A            │
+╰─────────────────────────────────┴──────────────────────────────┴─────────┴────────────────╯
+
+=== 4. Restaurando os roteadores ===
+net.ipv4.ip_forward = 1
+net.ipv4.ip_forward = 1
+
+=== 5. Restaurando os hosts ===
+dns configurado
+web configurado
+api configurado
+db configurado
+cliente-carga configurado
+sonda configurado
+host-gerencia configurado
+
+=== 6. Restaurando o firewall ===
+Regra adicionada: sw-servicos
+Regra adicionada: sw-filial
+Regra adicionada: sw-gerencia
+
+=== 7. Validando a rede de dados ===
+172.20.99.1: OK
+10.0.0.1: OK
+10.0.0.2: OK
+172.20.10.10: OK
+172.20.10.20: OK
+172.20.10.21: OK
+172.20.10.22: OK
+172.20.20.20: OK
+172.20.20.30: OK
+
+=== 8. Verificando o SNMP ===
+r-matriz: SNMP ativo
+r-filial: SNMP ativo
+
+=== 9. Verificando os agentes Zabbix ===
+Validating configuration file "/etc/zabbix/cafeplanalto-agent2.conf"
+Validation successful
+Inicializacao do Agent 2 solicitada
+dns: Agent 2 ativo
+Validating configuration file "/etc/zabbix/cafeplanalto-agent2.conf"
+Validation successful
+Inicializacao do Agent 2 solicitada
+web: Agent 2 ativo
+Validating configuration file "/etc/zabbix/cafeplanalto-agent2.conf"
+Validation successful
+Inicializacao do Agent 2 solicitada
+api: Agent 2 ativo
+Validating configuration file "/etc/zabbix/cafeplanalto-agent2.conf"
+Validation successful
+Inicializacao do Agent 2 solicitada
+db: Agent 2 ativo
+
+=== 10. Verificando a pilha Zabbix ===
+ Container cafeplanalto-zabbix-web Stopping 
+ Container cafeplanalto-telegram-proxy Stopping 
+ Container cafeplanalto-zabbix-web Stopped 
+ Container cafeplanalto-zabbix-web Removing 
+ Container cafeplanalto-telegram-proxy Stopped 
+ Container cafeplanalto-telegram-proxy Removing 
+ Container cafeplanalto-telegram-proxy Removed 
+ Container cafeplanalto-zabbix-web Removed 
+ Container cafeplanalto-zabbix-server Stopping 
+ Container cafeplanalto-zabbix-server Stopped 
+ Container cafeplanalto-zabbix-server Removing 
+ Container cafeplanalto-zabbix-server Removed 
+ Container cafeplanalto-postgres Stopping 
+ Container cafeplanalto-postgres Stopped 
+ Container cafeplanalto-postgres Removing 
+ Container cafeplanalto-postgres Removed 
+ Network cafeplanalto-telegram-egress Removing 
+ Network cafeplanalto-telegram-egress Removed 
+zabbix-gerencia
+0fa3f77ff6bb6b0fcffdd9872749497113e55270b9a790b043cced084ef43533
+ Container cafeplanalto-postgres Creating 
+ Network cafeplanalto-telegram-egress Creating 
+ Network cafeplanalto-telegram-egress Created 
+ Container cafeplanalto-telegram-proxy Creating 
+ Container cafeplanalto-telegram-proxy Created 
+ Container cafeplanalto-postgres Created 
+ Container cafeplanalto-zabbix-server Creating 
+ Container cafeplanalto-zabbix-server Created 
+ Container cafeplanalto-zabbix-web Creating 
+ Container cafeplanalto-zabbix-web Created 
+ Container cafeplanalto-postgres Starting 
+ Container cafeplanalto-telegram-proxy Starting 
+ Container cafeplanalto-postgres Started 
+ Container cafeplanalto-postgres Waiting 
+ Container cafeplanalto-telegram-proxy Started 
+ Container cafeplanalto-postgres Healthy 
+ Container cafeplanalto-zabbix-server Starting 
+ Container cafeplanalto-zabbix-server Started 
+ Container cafeplanalto-zabbix-web Starting 
+ Container cafeplanalto-zabbix-web Started 
+
+=== 11. Validando o PostgreSQL do Zabbix ===
+
+=== 12. Validando o monitoramento ===
+10.0.0.1     : [0], 64 bytes, 0.245 ms (0.245 avg, 0% loss)
+10.0.0.2     : [0], 64 bytes, 0.572 ms (0.572 avg, 0% loss)
+172.20.10.10 : [0], 64 bytes, 0.346 ms (0.346 avg, 0% loss)
+172.20.10.20 : [0], 64 bytes, 0.544 ms (0.544 avg, 0% loss)
+172.20.10.21 : [0], 64 bytes, 0.601 ms (0.601 avg, 0% loss)
+172.20.10.22 : [0], 64 bytes, 0.675 ms (0.675 avg, 0% loss)
+172.20.20.20 : [0], 64 bytes, 0.184 ms (0.184 avg, 0% loss)
+172.20.20.30 : [0], 64 bytes, 0.324 ms (0.324 avg, 0% loss)
+10.0.0.1     : [1], 64 bytes, 0.176 ms (0.211 avg, 0% loss)
+10.0.0.2     : [1], 64 bytes, 0.051 ms (0.311 avg, 0% loss)
+172.20.10.10 : [1], 64 bytes, 0.142 ms (0.244 avg, 0% loss)
+172.20.10.20 : [1], 64 bytes, 0.122 ms (0.333 avg, 0% loss)
+172.20.10.21 : [1], 64 bytes, 0.075 ms (0.338 avg, 0% loss)
+172.20.10.22 : [1], 64 bytes, 0.080 ms (0.378 avg, 0% loss)
+172.20.20.20 : [1], 64 bytes, 0.083 ms (0.133 avg, 0% loss)
+172.20.20.30 : [1], 64 bytes, 0.083 ms (0.203 avg, 0% loss)
+
+10.0.0.1     : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.176/0.211/0.245
+10.0.0.2     : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.051/0.311/0.572
+172.20.10.10 : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.142/0.244/0.346
+172.20.10.20 : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.122/0.333/0.544
+172.20.10.21 : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.075/0.338/0.601
+172.20.10.22 : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.080/0.378/0.675
+172.20.20.20 : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.083/0.133/0.184
+172.20.20.30 : xmt/rcv/%loss = 2/2/0%, min/avg/max = 0.083/0.203/0.324
+Agent 2 172.20.10.10: OK
+Agent 2 172.20.10.20: OK
+Agent 2 172.20.10.21: OK
+Agent 2 172.20.10.22: OK
+
+=== 13. Validando a aplicacao ===
+Server:		172.20.10.10
+Address:	172.20.10.10:53
+
+Name:	loja.cafeplanalto.lab
+Address: 172.20.10.20
+
+
+{"status":"ok","database":"postgres"}
+Catalogo da loja: acessivel
+
+=== 14. Registrando os indices SNMP ===
+r-matriz
+eth0: 2
+eth1: 20
+eth2: 22
+eth3: 38
+r-filial
+eth0: 2
+eth1: 19
+eth2: 32
+
+=== 15. Validando o proxy de notificacoes ===
+Telegram via Squid: HTTP 302
+Proxy Telegram: OK
+
+=== 16. Status final ===
+NAME                          IMAGE                                             COMMAND                  SERVICE           CREATED         STATUS                            PORTS
+cafeplanalto-postgres         postgres:17-alpine                                "docker-entrypoint.s…"   postgres-server   9 seconds ago   Up 8 seconds (healthy)            
+cafeplanalto-telegram-proxy   ubuntu/squid:7.2-26.04_stable                     "/usr/bin/pebble ent…"   telegram-proxy    9 seconds ago   Up 8 seconds                      
+cafeplanalto-zabbix-server    zabbix/zabbix-server-pgsql:alpine-8.0-latest      "/usr/bin/docker-ent…"   zabbix-server     9 seconds ago   Up 3 seconds                      
+cafeplanalto-zabbix-web       zabbix/zabbix-web-nginx-pgsql:alpine-8.0-latest   "/usr/bin/docker-ent…"   zabbix-web        9 seconds ago   Up 3 seconds (health: starting)   8081/tcp, 127.0.0.1:8080->8080/tcp, 8443/tcp
+
+VERIFICACOES BASICAS CONCLUIDAS
+Zabbix: http://localhost:8080
+Confira a descoberta SNMP e os problemas no painel.

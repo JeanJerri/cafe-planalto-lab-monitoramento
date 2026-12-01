@@ -1,0 +1,19 @@
+services:
+  telegram-proxy:
+    image: ubuntu/squid:7.2-26.04_stable
+    container_name: cafeplanalto-telegram-proxy
+    restart: unless-stopped
+
+    volumes:
+      - ./telegram-proxy/squid.conf:/etc/squid/squid.conf:ro
+
+    networks:
+      zabbix-gerencia:
+        ipv4_address: 172.20.99.13
+      telegram-egress:
+        gw_priority: 100
+
+networks:
+  telegram-egress:
+    name: cafeplanalto-telegram-egress
+    driver: bridge
