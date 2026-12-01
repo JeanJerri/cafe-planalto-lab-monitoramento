@@ -253,3 +253,56 @@ def test_grafana_dashboards_json_validos_e_requisitos_barema():
     assert "0.005" in slo_raw
     assert 'le=\\"0.3\\"' in slo_raw
     assert "0.05" in slo_raw
+
+
+def test_arquivos_fase4_integracao_sem_crlf():
+    root_dir = INTEGRANTE_B_DIR.parent
+    arquivos = [
+        INTEGRANTE_B_DIR / "docker-compose.integracao.yml",
+        OBS_DIR / "web-gateway" / "default.conf",
+        root_dir / "Makefile",
+        root_dir / "scripts" / "up-integracao.sh",
+        root_dir / "scripts" / "down-integracao.sh",
+        root_dir / "scripts" / "verify-integracao.sh",
+    ]
+    for arquivo in arquivos:
+        raw = arquivo.read_bytes()
+        assert b"\r" not in raw, f"Encontrado CR (CRLF) em {arquivo}"
+
+
+def test_compose_integracao_ips_sidecars_gw_priority_e_anti_eth0():
+    compose_text = _read_text(INTEGRANTE_B_DIR / "docker-compose.integracao.yml")
+    assert "172.30.0." not in compose_text
+
+    for expected in (
+        'network_mode: "container:clab-cafeplanalto-web"',
+        'network_mode: "container:clab-cafeplanalto-db"',
+        "172.20.99.20",
+        "172.20.99.21",
+        "172.20.99.22",
+        "172.20.99.23",
+        "172.20.99.24",
+        "172.20.99.25",
+        "172.20.99.26",
+        "172.20.99.27",
+        "prometheus.clab.yml:/etc/prometheus/prometheus.yml:ro",
+        "gw_priority: 100",
+        "8.8.8.8",
+        "name: zabbix-gerencia",
+    ):
+        assert expected in compose_text, f"Configuracao esperada ausente em docker-compose.integracao.yml: {expected}"
+
+
+def test_makefile_e_scripts_orquestracao_validos():
+    root_dir = INTEGRANTE_B_DIR.parent
+    makefile = _read_text(root_dir / "Makefile")
+    for target in ("up:", "verify:", "stop:", "down:", "test:"):
+        assert target in makefile
+    assert "\n\t" in makefile, "Makefile deve usar TAB real nas receitas"
+
+    down_sh = _read_text(root_dir / "scripts" / "down-integracao.sh")
+    assert "down -v" not in down_sh, "down-integracao.sh nunca deve executar down -v"
+
+    verify_sh = _read_text(root_dir / "scripts" / "verify-integracao.sh")
+    assert "172.30.0." in verify_sh
+    assert "172.20.99.1" in verify_sh

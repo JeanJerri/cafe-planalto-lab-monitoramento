@@ -15,13 +15,13 @@ scrape_configs:
         refresh_interval: 5s
     relabel_configs:
       - source_labels: ["__meta_docker_container_name"]
-        regex: "/(cafeplanalto-dev-|clab-cafeplanalto-).*"
+        regex: "/(cafeplanalto-dev-|cafeplanalto-clab-|clab-cafeplanalto-|cafeplanalto-zabbix-|cafeplanalto-postgres|cafeplanalto-telegram-).*"
         action: keep
       - source_labels: ["__meta_docker_container_name"]
         regex: "/(.*)"
         target_label: "container"
       - source_labels: ["__meta_docker_container_name"]
-        regex: "/(?:cafeplanalto-dev-|clab-cafeplanalto-)(.+)"
+        regex: "/(?:cafeplanalto-dev-|cafeplanalto-clab-|clab-cafeplanalto-|cafeplanalto-)(.+)"
         target_label: "service"
       - source_labels: ["__meta_docker_container_log_stream"]
         target_label: "stream"
