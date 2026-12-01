@@ -46,13 +46,13 @@ Em servidores Linux comuns (como `web`, `api`, `db`), podemos instalar programas
 ### 2) Como funciona (3 palavras-chave fáceis)?
 - **`snmpd` (o agente no roteador):** fica ouvindo na porta UDP `161` e responde perguntas como *"quantos bytes passaram pela `eth1`?"* ou *"a `eth1` está ligada ou desligada?"*.
 - **`community`:** é a "senha de leitura" compartilhada entre o Zabbix e o roteador (ex.: `rocommunity <senha> 172.20.99.0/24`).
-- **`LLD` (*Low-Level Discovery*):** em vez de a Integrante A cadastrar manualmente `eth1`, `eth2`, `eth3` no Zabbix, o LLD faz uma varredura automática no roteador e descobre todas as placas de rede sozinho, criando gráficos de tráfego, erros e estado (`UP`/`DOWN`).
+- **`LLD` (*Low-Level Discovery*):** em vez de a Integrante A cadastrar manualmente `eth1`, `eth2`, `eth3` no Zabbix, o LLD faz uma varredura automática no roteador (a cada `2m`) usando o filtro **`^eth[1-9][0-9]*$`** — assim descobre `eth1`, `eth2`, `eth3`, cria gráficos/itens com índice dinâmico (`wan.rx[eth1]`, `wan.tx[eth1]`, `lan.status[eth2/eth3]`) e **exclui automaticamente a `eth0` proibida**!
 
 ### 3) Onde está no nosso projeto?
 - Em `integrante_A/snmp/snmpd-matriz.conf`: o `r-matriz` escuta em **`172.20.99.1:161`** (LAN Gerência).
 - Em `integrante_A/snmp/snmpd-filial.conf`: o `r-filial` escuta em **`10.0.0.2:161`** (ponta da **WAN**!).
   - **Por que `10.0.0.2`?** Para obedecer à Regra de Ouro: o Zabbix (`172.20.99.10`) consulta o `r-filial` atravessando o `r-matriz` e o cabo WAN.
-- Em [`integrante_A/zabbix/templates/template_net_generic_snmp.yaml`](../../integrante_A/zabbix/templates/template_net_generic_snmp.yaml): template exportado com as regras de LLD.
+- Em [`integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml`](../../../integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml): template customizado final da Integrante A com o filtro anti-`eth0`, redescoberta de 2 minutos e coleta dinâmica.
 
 ### 4) Valide em 10 segundos + "E se a WAN cair?"
 ```bash
@@ -63,16 +63,17 @@ Quando derrubamos a `eth1` do `r-filial`, o `snmpwalk` acima dá **`Timeout: No 
 
 ---
 
-## 3. A Pilha Zabbix (`172.20.99.10–12`)
+## 3. A Pilha Zabbix (`172.20.99.10–13`)
 
-### Como os 3 contêineres em `integrante_A/zabbix/docker-compose.yml` trabalham juntos
-1. **`postgres-server` (`.12`):** o banco de dados que guarda toda a configuração do Zabbix e o histórico das medições.
-2. **`zabbix-server` (`.10`):** o motor que dispara consultas SNMP/Agent/ICMP (porta `10051`) e avalia quando um problema aconteceu. *(Na primeira vez que sobe, ele leva ~30–90s criando as tabelas no PostgreSQL — antes disso a tela web mostra `table "dbversion" was not found`.)*
+### Como os 4 contêineres em `integrante_A/zabbix/` trabalham juntos
+1. **`postgres-server` (`.12`):** o banco de dados que guarda toda a configuração do Zabbix e o histórico das medições (volume `cafeplanalto-zabbix-postgres-data`).
+2. **`zabbix-server` (`.10`):** o motor que dispara consultas SNMP/Agent/ICMP (com `ZBX_STARTPINGERS: "3"`, usando DNS `172.20.10.10` e ligado direto na `macvlan` `zabbix-gerencia`, sem `eth0`). *(Na primeira vez que sobe com volume vazio, leva ~30–90s criando as tabelas no PostgreSQL — antes disso a tela web mostra `table "dbversion" was not found`.)*
 3. **`zabbix-web` (`.11`):** a tela web que abrimos em `http://127.0.0.1:8080` (`Admin` / `zabbix`).
+4. **`telegram-proxy` (`.13`):** proxy Squid (`docker-compose.override.yml`) na porta `3128` que libera saída HTTPS apenas do `zabbix-server` para `api.telegram.org:443`.
 
 ### O que é "Dependência de Trigger" no Zabbix (muito cobrado!)
 Imagine que o roteador `r-filial` caiu. Automaticamente, `cliente-carga` e `sonda` atrás dele também ficam sem resposta.
 - **Sem dependência:** o Zabbix dispara 3 alertas críticos ao mesmo tempo (tempestade de alertas).
 - **Com dependência:** dizemos ao Zabbix que `cliente-carga` e `sonda` **dependem** do `r-filial`. Se `r-filial` cair, o Zabbix mostra **apenas 1 problema raiz (`r-filial` fora)** e silencia os sintomas em cascata.
 
-*(Lembrando: concluir os agentes nos hosts da matriz, cenário web, dependências de triggers, mapa e alerta do Zabbix é tarefa da Integrante A.)*
+> **Próximo módulo (`A3`):** veja em [`03_Integracao_Macvlan_Agents_Proxy_e_Recuperacao.md`](03_Integracao_Macvlan_Agents_Proxy_e_Recuperacao.md) como os Agent 2 (`web`/`api`/`db`/`dns`), o `macvlan`, o Squid e o mapa dinâmico [`cafeplanalto-topologia.yaml`](../../../integrante_A/zabbix/maps/cafeplanalto-topologia.yaml) (evidências em [`integrante_A/evidencias/`](../../../integrante_A/evidencias/)) fecham a entrega da Integrante A.

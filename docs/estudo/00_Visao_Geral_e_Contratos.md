@@ -39,7 +39,7 @@ Como você faz a **loja e o Prometheus** (`integrante_B/`) e a Integrante A faz 
 | --- | --- | --- |
 | **Cabo WAN (entre prédios)** | `10.0.0.0/30` | `r-matriz` = `.1` · `r-filial` = `.2` |
 | **LAN Serviços (Matriz)** | `172.20.10.0/24` | Roteador `.1` · `dns` `.10` · `web` (Nginx) `.20` · `api` `.21` · `db` (PostgreSQL) `.22` |
-| **LAN Gerência (Matriz)** | `172.20.99.0/24` | Roteador `.1` · Zabbix `.10`–`.12` · Prometheus `.20` · Alertmanager `.21` · Grafana `.22` · Loki `.23` |
+| **LAN Gerência (Matriz)** | `172.20.99.0/24` | Roteador `.1` · Zabbix `.10`–`.12` · Proxy Telegram `.13` · Prometheus `.20` · Alertmanager `.21` · Grafana `.22` · Loki `.23` |
 | **LAN Filial** | `172.20.20.0/24` | Roteador `.1` · `cliente-carga` `.20` · `sonda` (Blackbox) `.30` |
 | **Porta dos fundos (`eth0`)** | `172.30.0.0/24` | Todos os contêineres têm — **só para administração/internet, NUNCA para tráfego da loja ou coleta!** |
 
@@ -58,7 +58,8 @@ Imagine que o professor quer testar a **Falha 1**: ele corta o cabo WAN entre Fi
 - Se alguém errar as rotas e deixar o tráfego escapar pela **`eth0`**, os pacotes dão a volta por fora do cabo WAN — e **nenhum alarme dispara**! O cenário de falha inteiro perde o sentido.
 
 ### 3) Onde isso está no projeto?
-- Em [`integrante_A/infra/topology.yml`](../../integrante_A/infra/topology.yml): cada servidor recebe rotas explícitas mandando `172.20.0.0/16` e `10.0.0.0/30` pela `eth1` rumo ao gateway `.1`.
+- Em [`integrante_A/infra/topology.yml`](../../integrante_A/infra/topology.yml) e [`topology.integracao.yml`](../../integrante_A/infra/topology.integracao.yml): cada servidor recebe rotas explícitas mandando `172.20.0.0/16` e `10.0.0.0/30` pela `eth1` rumo ao gateway `.1` (e os nós da loja usam `wait-data.sh` para só ligarem após essas rotas existirem).
+- Em [`integrante_A/zabbix/docker-compose.yml`](../../integrante_A/zabbix/docker-compose.yml): o Zabbix usa rede **`macvlan` (`zabbix-gerencia`)** ligada diretamente à bridge `sw-gerencia`, deixando o `zabbix-server` **sem `eth0` fora de banda** — e o [`start-lab.sh`](../../integrante_A/start-lab.sh) libera as bridges no `iptables DOCKER-USER`.
 - Em [`integrante_B/observability/prometheus/prometheus.clab.yml`](../../integrante_B/observability/prometheus/prometheus.clab.yml): todos os alvos usam IPs `172.20.x.x` e `10.0.0.x` (existe até um teste automático no `pytest` que falha se alguém escrever `172.30.0.` lá dentro!).
 
 ### 4) Como você prova isso na prática (10 segundos)

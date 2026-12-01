@@ -308,52 +308,59 @@ sysName r-filial
 EOF
 ```
 
-### Passo 4.2 — Build das imagens e subida da topologia Containerlab
-*(Atenção: o `topology.yml` usa a tag `:1.1` nos roteadores e `:1.0` nos hosts, por isso passamos os dois `-t` no build.)*
-```bash
-cd ~/Projeto_Final/integrante_A
+### Passo 4.2 — Subir o Ambiente Integrado Completo da Parte A (Containerlab + Loja + Agent 2 + Macvlan Zabbix)
+Agora que recebemos a entrega final `v3` da Integrante A, a topologia [`integrante_A/infra/topology.integracao.yml`](../integrante_A/infra/topology.integracao.yml) já sobe **os 9 nós Containerlab (`r-matriz`, `r-filial`, `dns`, `web`, `api`, `db`, `cliente-carga`, `sonda`, `host-gerencia`) conectados na mesma rede da pilha Zabbix (`macvlan` em `sw-gerencia` + Squid Telegram)**.
 
-# 1. Construir imagens de rede/SNMP e CoreDNS
-sudo docker build -t cafeplanalto/netlab:1.1 -t cafeplanalto/netlab:1.0 ./infra
-sudo docker build -f infra/Dockerfile.dns -t cafeplanalto/coredns:1.0 ./infra
+> **Importante (1ª execução do zero vs. reinícios):** o script original `start-lab.sh` da Integrante A recupera um ambiente que já teve suas imagens e volume criados. Por isso criamos o [`bootstrap-integracao.sh`](../integrante_A/bootstrap-integracao.sh) para automatizar a **primeira subida do zero** (build das imagens base + `:agent2-v8`, criação de `app/config/db.env` e `api.env`, pull das imagens Zabbix/Squid, deploy Containerlab, criação da `macvlan` e validação completa chamando `start-lab.sh` no fim).
 
-# 2. Criar e subir as 3 bridges Linux
-for br in sw-servicos sw-filial sw-gerencia; do
-  sudo ip link add name "$br" type bridge 2>/dev/null || true
-  sudo ip link set "$br" up
-done
+1. **Na primeira vez neste computador (do zero):**
+   ```bash
+   cd ~/Projeto_Final/integrante_A
+   sudo bash bootstrap-integracao.sh
+   ```
+   - *(Dica se você subiu o Zabbix isolado antes: o `bootstrap-integracao.sh` detecta automaticamente se a rede `zabbix-gerencia` antiga era `bridge` e a recria como `macvlan` presa à `sw-gerencia`.)*
+   - **Se o volume `cafeplanalto-zabbix-postgres-data` ainda estiver vazio (sem o dump do banco da Integrante A):**
+     1. Aguarde ~30–90s na primeira subida enquanto o `zabbix-server` cria as tabelas no PostgreSQL (antes disso aparece `table "dbversion" was not found`).
+     2. Abra **`http://127.0.0.1:8080`** (`Admin` / `zabbix`).
+     3. Em *Data collection → Templates*, importe [`integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml`](../integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml).
+     4. Em *Monitoring → Maps*, importe [`integrante_A/zabbix/maps/cafeplanalto-topologia.yaml`](../integrante_A/zabbix/maps/cafeplanalto-topologia.yaml).
+     *(Caso a Integrante A te envie um backup/dump SQL do banco `zabbix` dela com hosts/triggers/usuário Telegram já cadastrados, restaure no `cafeplanalto-postgres` para não precisar recadastrar na interface.)*
 
-# 3. Subir a topologia no Containerlab (--reconfigure evita contêineres antigos sem IPs/rotas)
-sudo containerlab deploy -t infra/topology.yml --reconfigure
-```
+2. **Nos próximos dias ou após reiniciar o Windows/WSL2:**
+   ```bash
+   cd ~/Projeto_Final/integrante_A
+   sudo bash start-lab.sh
+   ```
+   > **Regra de ouro de persistência:** **NUNCA** rode `docker compose down -v` dentro de `integrante_A/zabbix/` para não apagar o volume `cafeplanalto-zabbix-postgres-data` com os dados do Zabbix.
 
-### Passo 4.3 — Checklist de Testes Manuais da Parte A
-1. **Rotas estáticas e `ip_forward=1` (Barema I1):**
+### Passo 4.3 — Checklist de Testes Manuais da Parte A (Topologia Integrada)
+*(O `start-lab.sh` já executa automaticamente os passos 7 a 16 no final: pings pela WAN, `snmpd`, `zabbix_agent2`, `zabbix_get`, `nslookup`, `/health`, catálogo e proxy Squid! Abaixo estão os testes manuais extras para arguição.)*
+
+1. **Rotas estáticas, `ip_forward=1` e `traceroute` (Barema I1):**
    ```bash
    sudo docker exec clab-cafeplanalto-r-matriz ip route
    sudo docker exec clab-cafeplanalto-r-filial ip route
    sudo docker exec clab-cafeplanalto-r-matriz sysctl net.ipv4.ip_forward
    sudo docker exec clab-cafeplanalto-r-filial sysctl net.ipv4.ip_forward
-   ```
-2. **Ping (`ttl=62`) e `traceroute` da Filial até a Matriz (Barema I1):**
-   ```bash
    sudo docker exec clab-cafeplanalto-cliente-carga ping -c 4 172.20.10.21
    sudo docker exec clab-cafeplanalto-cliente-carga traceroute -n 172.20.10.21
    # Esperado: 172.20.20.1 (r-filial) -> 10.0.0.1 (r-matriz) -> 172.20.10.21 (api)
    ```
-3. **DNS interno `cafeplanalto.lab` (Barema I2):**
+2. **DNS interno `cafeplanalto.lab` e Zabbix Agent 2 (Barema I2 e Z2):**
    ```bash
    sudo docker exec clab-cafeplanalto-dns dig @172.20.10.10 loja.cafeplanalto.lab +short
    # Esperado: 172.20.10.20
+   sudo docker exec cafeplanalto-zabbix-server zabbix_get -s 172.20.10.21 -k agent.ping
+   # Esperado: 1
    ```
-4. **SNMP v2c em `r-matriz` e `r-filial` pela WAN (Barema Z3):**
+3. **SNMP v2c em `r-matriz` e `r-filial` pela WAN (Barema Z3):**
    ```bash
-   COMMUNITY=$(cat snmp/.community)
+   COMMUNITY=$(cat ~/Projeto_Final/integrante_A/snmp/.community)
    sudo docker exec clab-cafeplanalto-host-gerencia snmpwalk -v2c -c "$COMMUNITY" 172.20.99.1 system
    sudo docker exec clab-cafeplanalto-host-gerencia snmpwalk -v2c -c "$COMMUNITY" 10.0.0.2 system
    ```
-5. **Falha 1 (Queda da WAN) + Prova da Regra de Ouro (`eth0`) + Recuperação das rotas:**
-   > **Importante (comportamento do Linux na Falha 1):** quando derrubamos `eth1` com `ip link set eth1 down`, o kernel Linux **apaga automaticamente** as rotas estáticas que usavam `eth1` (`via 10.0.0.1` no `r-filial` e `via 10.0.0.2` no `r-matriz`). Ao religar `eth1 up`, é preciso readicionar as rotas estáticas (ou rodar `containerlab deploy ... --reconfigure`).
+4. **Falha 1 (Queda da WAN) + Prova da Regra de Ouro (`eth0`) + Recuperação das rotas:**
+   > **Importante (comportamento do Linux na Falha 1):** quando derrubamos `eth1` com `ip link set eth1 down`, o kernel Linux **apaga automaticamente** as rotas estáticas que usavam `eth1` (`via 10.0.0.1` no `r-filial` e `via 10.0.0.2` no `r-matriz`). Ao religar `eth1 up`, é preciso readicionar as rotas estáticas (ou rodar `sudo bash start-lab.sh`).
 
    ```bash
    # Derruba a WAN
@@ -367,36 +374,19 @@ sudo containerlab deploy -t infra/topology.yml --reconfigure
    sudo docker exec clab-cafeplanalto-r-filial ip route add 172.20.99.0/24 via 10.0.0.1
    sudo docker exec clab-cafeplanalto-cliente-carga ping -c 2 172.20.10.21                              # Volta a 0% loss!
    ```
-6. **Teste de suporte ao `tc netem` no WSL2 (Falha 3):**
+5. **Teste de suporte ao `tc netem` no WSL2 (Falha 3):**
    ```bash
    sudo docker exec clab-cafeplanalto-r-filial tc qdisc add dev eth1 root netem delay 300ms loss 5%
    sudo docker exec clab-cafeplanalto-r-filial tc qdisc del dev eth1 root
    ```
-   *(Se o primeiro comando der `Operation not supported` ou `No such file`, significa que o kernel do seu WSL2 não traz o módulo `sch_netem` habilitado.)*
 
-### Passo 4.4 — Desmontar o Containerlab e testar a interface do Zabbix (`:8080`)
-Antes da integração final (Fase 4), a pilha Zabbix da Integrante A usa uma rede Docker própria na faixa `172.20.99.0/24`; por isso, desmonte o Containerlab antes de subir o Zabbix:
-```bash
-cd ~/Projeto_Final/integrante_A
-sudo containerlab destroy -t infra/topology.yml --cleanup
-
-cd ~/Projeto_Final/integrante_A/zabbix
-docker network create --subnet=172.20.99.0/24 zabbix-gerencia 2>/dev/null || true
-docker network create zabbix-acesso 2>/dev/null || true
-docker compose up -d
-docker compose ps
-```
-- **Na primeira subida, aguarde ~30 a 90 segundos:** o `zabbix-server` cria automaticamente todas as tabelas no PostgreSQL na primeira execução. Se você abrir o navegador antes disso, aparecerá `Unable to determine current Zabbix database version: the table "dbversion" was not found`. Acompanhe a importação pelos logs e, assim que estabilizar, atualize a página (`F5`):
+### Passo 4.4 — Como parar ou rodar apenas a topologia mínima isolada
+- **Parar a pilha Zabbix + topologia integrada sem perder o banco do Zabbix:**
   ```bash
-  docker logs -f cafeplanalto-zabbix-server
-  # Aguarde aparecer mensagens de inicialização concluída ("server #0 started") e pressione Ctrl+C
+  cd ~/Projeto_Final/integrante_A/zabbix && docker compose down
+  cd ~/Projeto_Final/integrante_A && sudo containerlab destroy -t infra/topology.integracao.yml --cleanup
   ```
-  *(Se o erro persistir por mais de 2 minutos ou se o volume PostgreSQL antigo tiver outra senha no `.env`, recrie limpo com `docker compose down -v && docker compose up -d`.)*
-- Abra **`http://127.0.0.1:8080`** no navegador (usuário padrão: `Admin` / senha padrão: `zabbix`).
-- Para encerrar o Zabbix:
-  ```bash
-  docker compose down
-  ```
+- *(Opcional)* Se quiser rodar apenas o checkpoint inicial isolado sem loja/Agent 2: use `sudo docker build -t cafeplanalto/netlab:1.1 -t cafeplanalto/netlab:1.0 ./infra`, `sudo docker build -f infra/Dockerfile.dns -t cafeplanalto/coredns:1.0 ./infra` e `sudo containerlab deploy -t infra/topology.yml --reconfigure`.
 
 ---
 
@@ -432,15 +422,28 @@ docker ps         # Confere se o Docker está ativo e o que está rodando
   docker compose down -v
   ```
 
-### 5.2 Parte A — Topologia Containerlab (`r-matriz`, `r-filial`, `dns`, `snmp`)
-> **Atenção ao reiniciar o PC:** as bridges Linux (`sw-servicos`, `sw-filial`, `sw-gerencia`) são criadas na memória e somem quando você reinicia o Windows/WSL2. Por isso, sempre recrie as bridges antes do `containerlab deploy`.
+### 5.2 Parte A — Topologia Integrada (`start-lab.sh`: Containerlab + Agent 2 + Macvlan Zabbix)
+> **Atenção ao reiniciar o PC:** as bridges Linux (`sw-servicos`, `sw-filial`, `sw-gerencia`) e os enlaces veth somem quando você reinicia o Windows/WSL2. O script [`start-lab.sh`](../integrante_A/start-lab.sh) restaura tudo automaticamente (bridges, enlaces, IPs/rotas, `DOCKER-USER`, `snmpd`, `zabbix_agent2`, `macvlan` e pilha Zabbix) preservando o banco!
 
-* **Parar a topologia limpa:**
+* **Voltar a rodar tudo da Parte A após reiniciar o Windows/WSL2 (ou após parada normal):**
+  ```bash
+  cd ~/Projeto_Final/integrante_A
+  sudo bash start-lab.sh
+  ```
+* **Parar sem apagar o banco nem os volumes do Zabbix (NUNCA use `-v` no Zabbix!):**
+  ```bash
+  cd ~/Projeto_Final/integrante_A/zabbix && docker compose down
+  cd ~/Projeto_Final/integrante_A && sudo containerlab destroy -t infra/topology.integracao.yml --cleanup
+  ```
+*(Dica: após `containerlab destroy`, na próxima vez que quiser recriar do zero a topologia integrada, rode `sudo bash bootstrap-integracao.sh` ou `sudo bash start-lab.sh` conforme os contêineres ainda existam ou não.)*
+
+### 5.3 Parte A — Topologia mínima isolada (`topology.yml`, opcional)
+* **Parar a topologia mínima:**
   ```bash
   cd ~/Projeto_Final/integrante_A
   sudo containerlab destroy -t infra/topology.yml --cleanup
   ```
-* **Voltar a subir (sem precisar rodar `docker build` de novo):**
+* **Subir só o básico (roteadores + CoreDNS, sem loja/Zabbix):**
   ```bash
   cd ~/Projeto_Final/integrante_A
   for br in sw-servicos sw-filial sw-gerencia; do
@@ -448,17 +451,4 @@ docker ps         # Confere se o Docker está ativo e o que está rodando
     sudo ip link set "$br" up
   done
   sudo containerlab deploy -t infra/topology.yml --reconfigure
-  ```
-
-### 5.3 Parte A — Zabbix (`http://127.0.0.1:8080`)
-*(Lembre-se de rodar `sudo containerlab destroy ...` acima antes de subir o Zabbix isolado para não colidir na rede `172.20.99.0/24`.)*
-* **Parar (mantém o banco já criado — não precisa esperar `dbversion` na próxima vez!):**
-  ```bash
-  cd ~/Projeto_Final/integrante_A/zabbix
-  docker compose down
-  ```
-* **Voltar a subir rápido:**
-  ```bash
-  cd ~/Projeto_Final/integrante_A/zabbix
-  docker compose up -d
   ```

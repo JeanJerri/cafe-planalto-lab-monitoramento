@@ -24,17 +24,19 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
    - Acompanhe a viagem de um pacote saindo da Filial até a Matriz: placas `eth0`/`eth1`, MAC vs. IP, CIDR (`/30`, `/24`, `/16`), gateway, switch vs. roteador, `ip_forward=1`, rotas estáticas e `traceroute`.
 3. [**A2 — DNS (CoreDNS), SNMP v2c e Zabbix**](integrante_A/02_DNS_SNMP_e_Zabbix_Base.md)
    - Como nomes viram IPs (`loja.cafeplanalto.lab`), como o Zabbix lê os roteadores pela WAN usando SNMP + descoberta automática (LLD) e o papel de cada contêiner do Zabbix.
+4. [**A3 — Integração Macvlan, Zabbix Agent 2, Proxy Telegram e Recuperação**](integrante_A/03_Integracao_Macvlan_Agents_Proxy_e_Recuperacao.md)
+   - Como `wait-data.sh`, rede `macvlan` (`sw-gerencia`), firewall `DOCKER-USER`, Zabbix Agent 2 v8 (`:10050`), filtro anti-`eth0`, proxy Squid (`172.20.99.13:3128`) e `start-lab.sh` unem a topologia integrada.
 
 ### Trilha do Integrante B — A Loja e os Sensores Modernos
-4. [**B1 — Aplicação em 3 Camadas: Nginx, API FastAPI e PostgreSQL**](integrante_B/01_Aplicacao_3_Camadas_Nginx_API_DB.md)
+5. [**B1 — Aplicação em 3 Camadas: Nginx, API FastAPI e PostgreSQL**](integrante_B/01_Aplicacao_3_Camadas_Nginx_API_DB.md)
    - Acompanhe **1 clique no botão "Fazer Pedido"** na loja: HTTP, JSON, Docker (`iproute2`), Nginx (proxy reverso + `stub_status`), API FastAPI, PostgreSQL (pool resiliente), métricas Prometheus, cardinalidade, logs JSON e `/admin/caos`.
-5. [**B2 — Gerador de Carga Contínua (`k6`)**](integrante_B/02_Gerador_de_Carga_k6.md)
+6. [**B2 — Gerador de Carga Contínua (`k6`)**](integrante_B/02_Gerador_de_Carga_k6.md)
    - Por que um robô precisa comprar café sem parar pela Filial e como ele funciona dentro do `loadgen/`.
-6. [**B3 — Exporters, Sonda Blackbox, Prometheus e Alertmanager (E-mail)**](integrante_B/03_Exporters_Blackbox_Prometheus_Alertmanager.md)
+7. [**B3 — Exporters, Sonda Blackbox, Prometheus e Alertmanager (E-mail)**](integrante_B/03_Exporters_Blackbox_Prometheus_Alertmanager.md)
    - Como os "tradutores" (exporters) expõem números, como a sonda da Filial testa a loja "por fora", como o Prometheus lê tudo (`Pull` + PromQL) e como o Alertmanager envia `[FIRING]` e `[RESOLVED]` para o seu celular.
-7. [**B4 — Logs Estruturados no Loki e Correlação de 1 Clique**](integrante_B/04_Loki_Logs_JSON_e_Correlacao.md)
+8. [**B4 — Logs Estruturados no Loki e Correlação de 1 Clique**](integrante_B/04_Loki_Logs_JSON_e_Correlacao.md)
    - Por que logs em JSON no `stdout`, coleta via `/var/run/docker.sock`, LogQL do zero e o salto de 1 clique do gráfico de erros para os logs.
-8. [**B5 — Grafana Provisionado como Código, USE, RED, Negócio e SLOs**](integrante_B/05_Grafana_USE_RED_Negocio_e_SLOs.md)
+9. [**B5 — Grafana Provisionado como Código, USE, RED, Negócio e SLOs**](integrante_B/05_Grafana_USE_RED_Negocio_e_SLOs.md)
    - Como os 4 dashboards nascem do Git sem clicar na interface e como funcionam USE, RED, Negócio, Disponibilidade `99,5%`, Latência `p95 < 300ms` e *Error Budget*.
 
 *(O módulo `06 — Ensaios de Caos e Arguição` será adicionado na Fase 5.)*
@@ -45,9 +47,9 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
 
 | Bloco | Pontos | Dono | Onde mora no repositório |
 | --- | --- | --- | --- |
-| **I. Infraestrutura (I1–I4)** | 15 pts | Integrante A | `integrante_A/infra/`, `integrante_A/dns/` |
-| **A. Aplicação (A1–A3)** | 10 pts | **Integrante B** | `integrante_B/{web,api,db,loadgen}/` |
-| **Z. Zabbix (Z1–Z8)** | 25 pts | Integrante A | `integrante_A/zabbix/`, `integrante_A/snmp/` |
+| **I. Infraestrutura (I1–I4)** | 15 pts | **Integrante A (pronto)** | `integrante_A/infra/`, `integrante_A/dns/`, `start-lab.sh` |
+| **A. Aplicação (A1–A3)** | 10 pts | **Integrante B (pronto)** | `integrante_B/{web,api,db,loadgen}/` |
+| **Z. Zabbix (Z1–Z8)** | 25 pts | **Integrante A (pronto)** | `integrante_A/zabbix/`, `integrante_A/snmp/`, `integrante_A/evidencias/` |
 | **P. Prometheus + Grafana (P1–P4)** | 20 pts | **Integrante B** | **P1–P4 prontos** em `integrante_B/observability/` |
 | **O. Observabilidade / Loki / SLOs (O1–O3)** | 10 pts | **Integrante B** | **O1–O3 prontos** em `integrante_B/observability/` |
 | **Falhas ao vivo (2 sorteadas)** | 12 pts | **Ambos** | Ensaios locais agora; integrados na Fase 5 |
