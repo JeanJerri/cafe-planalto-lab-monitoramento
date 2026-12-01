@@ -1,23 +1,29 @@
 name: cafeplanalto-obs-clab
 
 services:
-  # Sidecar na LAN Servicos compartilhando o namespace de rede de clab-cafeplanalto-web (172.20.10.20)
+  # Exporters na LAN Gerencia coletando web (172.20.10.20) e db (172.20.10.22) via r-matriz
+  # (Mantem pg_up == 0 visivel e ativo no Prometheus mesmo quando o conteiner db para na Falha 4)
   nginx-exporter:
     image: nginx/nginx-prometheus-exporter:1.3.0
     container_name: cafeplanalto-clab-nginx-exporter
     restart: unless-stopped
-    network_mode: "container:clab-cafeplanalto-web"
     command:
-      - "--nginx.scrape-uri=http://127.0.0.1:8080/nginx_status"
+      - "--nginx.scrape-uri=http://172.20.10.20:8080/nginx_status"
+    networks:
+      zabbix-gerencia:
+        ipv4_address: 172.20.99.28
+        gw_priority: 100
 
-  # Sidecar na LAN Servicos compartilhando o namespace de rede de clab-cafeplanalto-db (172.20.10.22)
   postgres-exporter:
     image: prometheuscommunity/postgres-exporter:v0.16.0
     container_name: cafeplanalto-clab-postgres-exporter
     restart: unless-stopped
-    network_mode: "container:clab-cafeplanalto-db"
     environment:
-      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-cafe}:${POSTGRES_PASSWORD:-cafeplanalto123}@127.0.0.1:5432/${POSTGRES_DB:-cafeplanalto}?sslmode=disable
+      DATA_SOURCE_NAME: postgresql://${POSTGRES_USER:-cafe}:${POSTGRES_PASSWORD:-cafeplanalto123}@172.20.10.22:5432/${POSTGRES_DB:-cafeplanalto}?sslmode=disable
+    networks:
+      zabbix-gerencia:
+        ipv4_address: 172.20.99.29
+        gw_priority: 100
 
   node-exporter:
     image: prom/node-exporter:v1.8.2

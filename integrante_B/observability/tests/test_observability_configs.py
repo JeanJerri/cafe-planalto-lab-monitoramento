@@ -272,11 +272,12 @@ def test_arquivos_fase4_integracao_sem_crlf():
 
 def test_compose_integracao_ips_sidecars_gw_priority_e_anti_eth0():
     compose_text = _read_text(INTEGRANTE_B_DIR / "docker-compose.integracao.yml")
+    clab_prom = _read_text(OBS_DIR / "prometheus" / "prometheus.clab.yml")
     assert "172.30.0." not in compose_text
 
     for expected in (
-        'network_mode: "container:clab-cafeplanalto-web"',
-        'network_mode: "container:clab-cafeplanalto-db"',
+        "http://172.20.10.20:8080/nginx_status",
+        "@172.20.10.22:5432/",
         "172.20.99.20",
         "172.20.99.21",
         "172.20.99.22",
@@ -285,6 +286,8 @@ def test_compose_integracao_ips_sidecars_gw_priority_e_anti_eth0():
         "172.20.99.25",
         "172.20.99.26",
         "172.20.99.27",
+        "172.20.99.28",
+        "172.20.99.29",
         "prometheus.clab.yml:/etc/prometheus/prometheus.yml:ro",
         "gw_priority: 100",
         "8.8.8.8",
@@ -292,11 +295,14 @@ def test_compose_integracao_ips_sidecars_gw_priority_e_anti_eth0():
     ):
         assert expected in compose_text, f"Configuracao esperada ausente em docker-compose.integracao.yml: {expected}"
 
+    assert "172.20.99.28:9113" in clab_prom
+    assert "172.20.99.29:9187" in clab_prom
+
 
 def test_makefile_e_scripts_orquestracao_validos():
     root_dir = INTEGRANTE_B_DIR.parent
     makefile = _read_text(root_dir / "Makefile")
-    for target in ("up:", "verify:", "stop:", "down:", "test:"):
+    for target in ("up:", "verify:", "stop:", "down:", "caos-status:", "caos-restore:", "test:"):
         assert target in makefile
     assert "\n\t" in makefile, "Makefile deve usar TAB real nas receitas"
 
@@ -306,3 +312,31 @@ def test_makefile_e_scripts_orquestracao_validos():
     verify_sh = _read_text(root_dir / "scripts" / "verify-integracao.sh")
     assert "172.30.0." in verify_sh
     assert "172.20.99.1" in verify_sh
+    assert "cafeplanalto-clab-nginx-exporter" in verify_sh
+    assert "cafeplanalto-clab-postgres-exporter" in verify_sh
+
+
+def test_fase5_script_caos_e_documentos_finais():
+    root_dir = INTEGRANTE_B_DIR.parent
+    caos_path = root_dir / "scripts" / "caos.sh"
+    guia_07 = root_dir / "docs" / "estudo" / "07_Ensaios_de_Caos_e_Arguicao.md"
+    relatorio = root_dir / "docs" / "Relatorio_Comparativo_Base.md"
+
+    for arquivo in (caos_path, guia_07, relatorio):
+        assert arquivo.exists(), f"Arquivo ausente: {arquivo}"
+        assert b"\r" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+
+    caos_text = _read_text(caos_path)
+    for snippet in (
+        "inject_fault",
+        "restore_fault",
+        "show_status",
+        "ip link set eth1 down",
+        "ip route del 172.20.20.0/24",
+        "netem delay 300ms loss 5%",
+        "clab-cafeplanalto-db",
+        "/admin/caos",
+        "clab-cafeplanalto-dns",
+    ):
+        assert snippet in caos_text, f"Trecho ausente em scripts/caos.sh: {snippet}"
+    assert "down -v" not in caos_text

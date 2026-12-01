@@ -72,7 +72,9 @@ for C in \
     cafeplanalto-clab-loki \
     cafeplanalto-clab-grafana \
     cafeplanalto-clab-promtail \
-    cafeplanalto-clab-node-exporter; do
+    cafeplanalto-clab-node-exporter \
+    cafeplanalto-clab-nginx-exporter \
+    cafeplanalto-clab-postgres-exporter; do
     IPS="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$C")"
     case "$IPS" in
         *172.30.0.*)
