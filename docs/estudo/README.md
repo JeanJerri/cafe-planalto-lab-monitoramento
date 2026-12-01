@@ -38,8 +38,10 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
    - Por que logs em JSON no `stdout`, coleta via `/var/run/docker.sock`, LogQL do zero e o salto de 1 clique do gráfico de erros para os logs.
 9. [**B5 — Grafana Provisionado como Código, USE, RED, Negócio e SLOs**](integrante_B/05_Grafana_USE_RED_Negocio_e_SLOs.md)
    - Como os 4 dashboards nascem do Git sem clicar na interface e como funcionam USE, RED, Negócio, Disponibilidade `99,5%`, Latência `p95 < 300ms` e *Error Budget*.
+10. [**B6 — Integração Unificada Containerlab (`macvlan` + Sidecars + `gw_priority`)**](integrante_B/06_Integracao_Unificada_Fase4.md)
+   - Como Zabbix e Prometheus/Grafana dividem a `macvlan` (`sw-gerencia`), exporters sidecar (`container:`), prioridade de rota (`gw_priority`) e verificação anti-`eth0`.
 
-*(O módulo `06 — Ensaios de Caos e Arguição` será adicionado na Fase 5.)*
+*(O módulo `07 — Ensaios de Caos e Arguição` será adicionado na Fase 5.)*
 
 ---
 
@@ -50,7 +52,7 @@ Estes guias foram feitos para quem está **começando do zero em redes e program
 | **I. Infraestrutura (I1–I4)** | 15 pts | **Integrante A (pronto)** | `integrante_A/infra/`, `integrante_A/dns/`, `start-lab.sh` |
 | **A. Aplicação (A1–A3)** | 10 pts | **Integrante B (pronto)** | `integrante_B/{web,api,db,loadgen}/` |
 | **Z. Zabbix (Z1–Z8)** | 25 pts | **Integrante A (pronto)** | `integrante_A/zabbix/`, `integrante_A/snmp/`, `integrante_A/evidencias/` |
-| **P. Prometheus + Grafana (P1–P4)** | 20 pts | **Integrante B** | **P1–P4 prontos** em `integrante_B/observability/` |
-| **O. Observabilidade / Loki / SLOs (O1–O3)** | 10 pts | **Integrante B** | **O1–O3 prontos** em `integrante_B/observability/` |
-| **Falhas ao vivo (2 sorteadas)** | 12 pts | **Ambos** | Ensaios locais agora; integrados na Fase 5 |
-| **Relatório comparativo e README** | 8 pts | **Ambos (invertido)** | Consolidação final |
+| **P. Prometheus + Grafana (P1–P4)** | 20 pts | **Integrante B (pronto)** | `integrante_B/observability/`, `integrante_B/docker-compose.integracao.yml` |
+| **O. Observabilidade / Loki / SLOs (O1–O3)** | 10 pts | **Integrante B (pronto)** | `integrante_B/observability/{loki,promtail,grafana}` |
+| **Falhas ao vivo (2 sorteadas)** | 12 pts | **Ambos** | Fase 4 unificada via `make up`; ensaios integrados na Fase 5 |
+| **Relatório comparativo e README** | 8 pts | **Ambos (invertido)** | `README.md` raiz pronto; relatório comparativo na Fase 5 |

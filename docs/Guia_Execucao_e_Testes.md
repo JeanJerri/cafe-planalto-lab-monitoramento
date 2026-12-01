@@ -236,7 +236,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r api/requirements.txt pytest httpx
 pytest -v api/tests observability/tests
-# Esperado: 18 passed
+# Esperado: 21 passed
 ```
 Para encerrar os contêineres da Parte B (adicione `-v` apenas se quiser zerar o banco e o histórico do Prometheus):
 ```bash
@@ -390,7 +390,38 @@ Agora que recebemos a entrega final `v3` da Integrante A, a topologia [`integran
 
 ---
 
-## 5. Cola Rápida do Dia a Dia: Como Parar e Voltar
+## 5. Ambiente Completo Unificado (Fase 4: Containerlab + Zabbix + Prometheus + Grafana + Loki)
+
+Agora todas as peças da **Parte A** e da **Parte B** sobem juntas na mesma rede real (`sw-servicos`, `sw-filial`, `sw-gerencia` + `macvlan` `zabbix-gerencia`) a partir de um único comando na raiz do repositório (`Makefile` + `scripts/`).
+
+> **Pré-requisito antes de rodar:** garanta que `integrante_B/.env` (Seção 2), `integrante_A/zabbix/.env`, `integrante_A/snmp/.community` e `integrante_A/snmp/snmpd-*.conf` (Passo 4.1) já foram criados em `~/Projeto_Final`.
+
+### Passo 5.1 — Subir tudo e auditar (`make up` / `make verify`)
+```bash
+cd ~/Projeto_Final
+make up
+```
+O comando `make up` (`scripts/up-integracao.sh`) faz tudo em ordem segura:
+1. Libera portas locais pausando eventual `integrante_B/docker-compose.yml` local e conciliando a rede `macvlan` `zabbix-gerencia` com o `start-lab.sh`.
+2. Executa `bootstrap-integracao.sh` na 1ª subida do zero (ou `start-lab.sh` quando o ambiente base já existe), garantindo os 9 nós Containerlab e os 4 contêineres Zabbix.
+3. Sobe os 10 contêineres de observabilidade da Parte B (`docker-compose.integracao.yml` — sidecars `nginx-exporter`/`postgres-exporter` + `.20–.27` na `macvlan`) usando `prometheus.clab.yml`.
+4. Roda automaticamente `make verify` (`scripts/verify-integracao.sh`):
+   - Confirma todos os **23 contêineres ativos** (`9` Containerlab + `4` Zabbix + `10` Parte B).
+   - **Auditoria Anti-`eth0`:** garante que nenhum contêiner de monitoramento recebeu IP `172.30.0.x` e que a rota `default` do Prometheus sai `via 172.20.99.1` (`r-matriz`).
+   - Valida **`10/10` jobs `UP`** no Prometheus (`http://127.0.0.1:9090/targets`), **`probe_success == 1`** em HTTP/DNS/ICMP pela Filial e resposta HTTP em Loja (`:8088`), Zabbix (`:8080`), Grafana (`:3000`), Loki (`:3100`) e Alertmanager (`:9093`).
+
+*(Se você alterar algum código da observabilidade depois e quiser reconstruir imagens: `make up-build`. Para rodar só a verificação depois: `make verify`.)*
+
+### Passo 5.2 — Pausar ou desmontar com segurança (`make stop` / `make down`)
+```bash
+cd ~/Projeto_Final
+make stop   # Pausa Zabbix, Parte B e nos Containerlab (mantem enlaces e volumes)
+make down   # Desmonta enlaces Containerlab (--cleanup) e compose A/B SEM -v (volumes preservados!)
+```
+
+---
+
+## 6. Cola Rápida do Dia a Dia: Como Parar e Voltar
 
 Agora que você já configurou tudo uma vez (`.env`, imagens e volumes), **não precisa refazer a instalação nem o build** toda vez que parar para descansar ou desligar o notebook. Use apenas os comandos abaixo.
 
@@ -400,7 +431,15 @@ sudo hwclock -s   # Sincroniza o relógio do WSL2 com o Windows
 docker ps         # Confere se o Docker está ativo e o que está rodando
 ```
 
-### 5.1 Parte B (Loja, Carga, Exporters, Prometheus e Alertmanager)
+### 6.1 Ambiente Completo Integrado (Recomendado — Fase 4)
+```bash
+cd ~/Projeto_Final
+make up      # Recria bridges, enlaces Containerlab, macvlan Zabbix, Prometheus/Grafana e valida 10/10!
+make stop    # Pausa rapido no fim do dia preservando bancos e metricas
+make down    # Desmonta tudo limpo preservando cafeplanalto-zabbix-postgres-data e volumes clab
+```
+
+### 6.2 Parte B Isolada (Desenvolvimento Local em `integrante_B/`)
 * **Parar tudo (mantém pedidos, métricas e configurações salvos):**
   ```bash
   cd ~/Projeto_Final/integrante_B
@@ -422,7 +461,7 @@ docker ps         # Confere se o Docker está ativo e o que está rodando
   docker compose down -v
   ```
 
-### 5.2 Parte A — Topologia Integrada (`start-lab.sh`: Containerlab + Agent 2 + Macvlan Zabbix)
+### 6.3 Parte A — Topologia Integrada (`start-lab.sh`: Containerlab + Agent 2 + Macvlan Zabbix)
 > **Atenção ao reiniciar o PC:** as bridges Linux (`sw-servicos`, `sw-filial`, `sw-gerencia`) e os enlaces veth somem quando você reinicia o Windows/WSL2. O script [`start-lab.sh`](../integrante_A/start-lab.sh) restaura tudo automaticamente (bridges, enlaces, IPs/rotas, `DOCKER-USER`, `snmpd`, `zabbix_agent2`, `macvlan` e pilha Zabbix) preservando o banco!
 
 * **Voltar a rodar tudo da Parte A após reiniciar o Windows/WSL2 (ou após parada normal):**
@@ -437,7 +476,7 @@ docker ps         # Confere se o Docker está ativo e o que está rodando
   ```
 *(Dica: após `containerlab destroy`, na próxima vez que quiser recriar do zero a topologia integrada, rode `sudo bash bootstrap-integracao.sh` ou `sudo bash start-lab.sh` conforme os contêineres ainda existam ou não.)*
 
-### 5.3 Parte A — Topologia mínima isolada (`topology.yml`, opcional)
+### 6.4 Parte A — Topologia mínima isolada (`topology.yml`, opcional)
 * **Parar a topologia mínima:**
   ```bash
   cd ~/Projeto_Final/integrante_A
