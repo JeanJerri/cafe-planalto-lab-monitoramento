@@ -19,7 +19,8 @@ Este documento reúne **todos os comandos práticos** para configurar, subir, te
 3. **Importante — use apenas o Docker Engine nativo do Ubuntu WSL2 (mantenha o Docker Desktop fechado):** se o **Docker Desktop** do Windows estiver aberto com *WSL Integration* ativa ao mesmo tempo que o `docker.service` do Ubuntu, o Docker Desktop sobrescreve `/var/run/docker.sock` e causa conflito de portas/estado (`Created`), além de impedir o Containerlab de enxergar as bridges `sw-*`. Para garantir o Docker nativo do Ubuntu:
    ```bash
    # Feche o Docker Desktop na bandeja do Windows primeiro e depois rode no Ubuntu:
-   sudo systemctl start docker
+   sudo systemctl stop docker.service docker.socket
+   sudo systemctl start docker.socket docker.service
    docker info --format "{{.OperatingSystem}}"   # Deve mostrar Ubuntu 24.04 (NAO "Docker Desktop")
    ```
 4. Se o **`containerlab`** der *command not found* (necessário apenas nas Seções 4 e 5), instale com:
@@ -249,7 +250,7 @@ docker compose down
 ```
 
 ### Solução rápida de problemas (Parte B)
-- **Contêineres presos em `Created` ou portas já em uso (`8000`, `8085`, `8088`, `9090`, `9093`, `9115`):** indica conflito entre o Docker nativo do Ubuntu WSL2 e o **Docker Desktop** aberto no Windows (um segurando as portas enquanto `/var/run/docker.sock` aponta para o outro). Feche o **Docker Desktop** na bandeja do Windows, restaure o socket nativo com `sudo systemctl restart docker` e rode `docker compose up -d --build`.
+- **Contêineres presos em `Created`, `no such file or directory` em `/var/run/docker.sock` ou portas já em uso (`8000`, `8085`, `8088`, `9090`, `9093`, `9115`):** indica conflito entre o Docker nativo do Ubuntu WSL2 e o **Docker Desktop** aberto no Windows (ao fechar o Docker Desktop ele remove `/var/run/docker.sock`, e reiniciar só `docker.service` não recria o socket sem reiniciar `docker.socket`). Feche o **Docker Desktop** na bandeja do Windows, recrie o socket nativo com `sudo systemctl stop docker.service docker.socket && sudo systemctl start docker.socket docker.service` e rode `docker compose up -d --build`.
 - **E-mail não chegou:** confira os logs com `docker logs --tail 25 cafeplanalto-dev-alertmanager`. Se deu erro de login SMTP, confira se a Senha de App tem 16 letras **sem espaços** no `.env` e reinicie só o Alertmanager: `docker compose up -d --force-recreate alertmanager`.
 - **Conflito de porta `8080`:** no Compose local da Parte B nenhuma porta usa `8080` (`web` usa `8088` e `cadvisor` usa `8085`). Se alguma outra porta estiver ocupada, ajuste no `.env`.
 

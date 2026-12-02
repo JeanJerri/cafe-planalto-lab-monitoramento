@@ -15,7 +15,7 @@ DOCKER_OS="$(docker info --format '{{.OperatingSystem}}' 2>/dev/null || true)"
 if [ -f /var/run/docker-desktop-proxy.pid ] || [ "$DOCKER_OS" = "Docker Desktop" ]; then
     echo "ERRO: Docker Desktop detectado em /var/run/docker.sock ($DOCKER_OS)." >&2
     echo "Feche o Docker Desktop no Windows (ou desative a WSL Integration), depois execute:" >&2
-    echo "  sudo systemctl restart docker" >&2
+    echo "  sudo systemctl stop docker.service docker.socket && sudo systemctl start docker.socket docker.service" >&2
     echo "E rode 'make up' novamente." >&2
     exit 1
 fi
