@@ -1,6 +1,6 @@
 # Relatório Técnico Comparativo — Café Planalto (Base Estruturada)
 
-> **Como usar este arquivo:** este documento já reúne toda a parte técnica verificada do projeto conforme exigido pelo enunciado (pág. 14: 6 a 10 páginas em PDF). Após rodarem os ensaios ao vivo no WSL2, preencham apenas os blocos marcados com **`[INSERIR ...]`** (tempos de detecção medidos, prints e resultado do `docker stats --no-stream`), revisem em dupla de forma invertida e exportem para PDF.
+> **Status:** Todas as medições, capturas de falha ao vivo e somatórios comparativos de recursos abaixo foram validados no WSL2 em `03/12/2026` e consolidados na versão final de 10 páginas de [`docs/Relatório - Café Planalto (Lívia e Jean).pdf`](Relatório%20-%20Café%20Planalto%20(Lívia%20e%20Jean).pdf).
 
 ---
 
@@ -62,10 +62,10 @@ A **Café Planalto** opera duas unidades interligadas por enlace WAN dedicado:
 | **3** | Latência/perda WAN (`tc netem`) | `icmppingsec` sobe para `~300ms` e `icmppingloss` para `~5–8%` | `LatenciaAltaSondaHTTP` (`>0.3s`); `duracao_ms` na API Matriz segue normal; recuperação em `16s` | Prom: `44,0s` · Zabbix: `~44s` | Congestionamento/perda no link WAN |
 | **4** | DB parado (`docker stop db`) | Cenário web `Loja Cafe Planalto` falha (`503`) + host `db` indisponível | `BancoPostgreSQLFora` (`pg_up==0`) e `LojaIndisponivelHTTP`, `5xx` sobe, Loki mostra `status >= 500` de erro de conexão PG | Prom: `28,0s` · Zabbix: `< 38s` | Banco PostgreSQL indisponível |
 | **5** | API lenta (`latencia_ms=800`) | Cenário web acusa `~0,81s` por passo; ICMP/SNMP normais | `LatenciaP95AcimaDoSLO` e `LatenciaAltaSondaHTTP`; `Error Budget` cai; `/health` 200; recuperação em `60s` | Prom: `48,0s` · Zabbix: `~48s` | Lentidão interna na API FastAPI |
-| **6** | Erros 500 (`taxa_erro=0.2`) | Cenário web falha intermitentemente | `TaxaDeErros5xxAlta`, 1-clique do RED abre logs `"status":500` no Loki, `Error Budget` cai | Prom: `66,7s` | Exceções HTTP 500 na API |
+| **6** | Erros 500 (`taxa_erro=0.2`) | Cenário web falha intermitentemente | `TaxaDeErros5xxAlta` dispara (~20% 5xx); 1-clique do RED abre logs `"status":500` no Loki; disponibilidade cai a `90,37%` e **`Error Budget` zera (`0,0%`)** | Prom: `~58–67s` | Exceções HTTP 500 na API |
 | **7** | DNS fora (`docker stop dns`) | Trigger `net.dns` em `web` e cenário web falham | `DNSInternoFalhando` (`blackbox_dns == 0`) e `LojaIndisponivelHTTP`, `:8088/health` segue `200 OK` por IP, recuperação em `10s` | Prom: `20,0s` · Zabbix: `< 38s` | Serviço CoreDNS (`.10:53`) parado |
 
-`[INSERIR 2–3 PRINTS PRINCIPAIS: Mapa Zabbix em falha, Dashboard RED + Loki 1-clique e Dashboard SLOs / Error Budget]`
+> **Evidências visuais incorporadas no relatório PDF:** `integrante_A/evidencias/z7-mapa-wan-indisponivel.png` (Mapa Z7 em Falha 1), `integrante_B/evidencias/falha6_alertmanager.png` (`TaxaDeErros5xxAlta`), `integrante_B/evidencias/falha6_grafana_red_loki.png` (Dashboard `02 - RED` + logs 500 no Loki) e `integrante_B/evidencias/falha6_grafana_slos_budget.png` (Error Budget em `0,0%`).
 
 ---
 
@@ -80,7 +80,7 @@ A **Café Planalto** opera duas unidades interligadas por enlace WAN dedicado:
 | **Aplicação, logs e SLOs** | Focado em disponibilidade sintética (cenário web); sem PromQL/histogramas nativos nem correlação fluida com logs | **Excelente:** histogramas `p95`, métricas de negócio, PromQL, SLOs/Error Budget e salto de 1 clique de pico HTTP para logs JSON no Loki |
 | **Alertas e supressão** | Triggers ricas com **árvore de dependências** entre hosts (evita cascata) | Regras declarativas em YAML (`for:`) + agrupamento e `inhibit_rules` baseadas em labels no Alertmanager |
 | **Curva de aprendizado e IaC** | Interface web intuitiva no início; para reprodutibilidade plena em código combina exportação YAML + script de provisionamento via API | Curva inicial maior (YAML + PromQL/LogQL), mas **100% Provisionamento como Código (GitOps)** nativo e reprodutível |
-| **Consumo de recursos** *(mediana de 3 amostras `docker stats` sob carga `k6` 10 req/s)* | **4 contêineres** (`postgres`, `zabbix-server`, `zabbix-web`, `telegram-proxy`): **`1,60%` CPU · `308,3 MiB` RAM** | **11 contêineres** (`prometheus`, `alertmanager`, `grafana`, `loki`, `promtail`, 4 exporters, `web-gateway`, `sonda`): **`2,40%` CPU · `492,6 MiB` RAM** |
+| **Consumo de recursos** *(mediana de 3 amostras `docker stats` em `03/12/2026` sob carga `k6` 10 req/s)* | **4 contêineres** (`postgres`, `zabbix-server`, `zabbix-web`, `telegram-proxy`): **`6,91%` CPU · `286,79 MiB` RAM** | **11 contêineres** (`prometheus`, `alertmanager`, `grafana`, `loki`, `promtail`, 4 exporters, `web-gateway`, `sonda`): **`4,88%` CPU · `456,76 MiB` RAM** (`444,39 MiB` sem `sonda`) |
 
 > **Comando pronto para coletar a tabela de recursos no WSL2:**
 > `docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"`
