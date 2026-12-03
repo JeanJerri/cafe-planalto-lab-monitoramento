@@ -70,6 +70,7 @@ Antes da primeira subida no Ubuntu (WSL2 ou Linux nativo), configure os arquivos
 
 ## 4. Documentação e Estudos
 
+- **Roteiro de Apresentação (20 min sem intercalar falas) + Evidências do Relatório:** [`docs/Roteiro_Apresentacao_e_Evidencias.md`](docs/Roteiro_Apresentacao_e_Evidencias.md)
 - **Manual Operacional Completo (com ensaio das 7 falhas):** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
 - **Trilha de Estudos Completa (`00`, `A1–A3`, `B1–B6`, `07`):** [`docs/estudo/README.md`](docs/estudo/README.md)
 - **Roteiro das 7 Falhas Ao Vivo e Arguição:** [`docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md`](docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md)

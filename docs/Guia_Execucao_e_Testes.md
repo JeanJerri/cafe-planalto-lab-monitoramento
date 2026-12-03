@@ -3,6 +3,8 @@
 Este documento reúne **todos os comandos práticos** para configurar, subir, testar manualmente e validar o projeto **Café Planalto** no **Windows + WSL2** (mantendo compatibilidade total com Linux nativo / VM Ubuntu).
 
 > **Quer entender a teoria por trás de cada ferramenta?** Consulte os módulos curtos em [`docs/estudo/README.md`](estudo/README.md).
+>
+> **Preparando a apresentação e os prints do relatório?** Siga o roteiro cronometrado (20 min com blocos contínuos A/B, resultados esperados e falhas ao vivo) em [`docs/Roteiro_Apresentacao_e_Evidencias.md`](Roteiro_Apresentacao_e_Evidencias.md).
 
 ---
 
