@@ -52,7 +52,7 @@ Em servidores Linux comuns (como `web`, `api`, `db`), podemos instalar programas
 - Em `integrante_A/snmp/snmpd-matriz.conf`: o `r-matriz` escuta em **`172.20.99.1:161`** (LAN Gerência).
 - Em `integrante_A/snmp/snmpd-filial.conf`: o `r-filial` escuta em **`10.0.0.2:161`** (ponta da **WAN**!).
   - **Por que `10.0.0.2`?** Para obedecer à Regra de Ouro: o Zabbix (`172.20.99.10`) consulta o `r-filial` atravessando o `r-matriz` e o cabo WAN.
-- Em [`integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml`](../../../integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml): template customizado final da Integrante A com o filtro anti-`eth0`, redescoberta de 2 minutos e coleta dinâmica.
+- Em [`integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml`](../../../integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml): template customizado final da Integrante A com o filtro anti-`eth0`, aplicado e ajustado automaticamente pelo [`scripts/provision-zabbix.py`](../../../scripts/provision-zabbix.py) para redescoberta em `2m`, coleta SNMP dinâmica (`wan.rx[eth1]`, `wan.tx[eth1]`, `lan.status[eth2/eth3]`) e ICMP `15s`.
 
 ### 4) Valide em 10 segundos + "E se a WAN cair?"
 ```bash

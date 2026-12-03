@@ -58,6 +58,8 @@ O arquivo `.env` fica **apenas no seu computador** (ignorado pelo `.gitignore`).
 2. Vá em **Gerenciar sua Conta Google → Segurança → Senhas de app**.
 3. Crie uma senha com o nome `CafePlanalto` e copie os **16 caracteres** gerados (remova espaços, ex.: `abcdabcdabcdabcd`).
 
+*(O `entrypoint.sh` do Alertmanager também remove espaços internos automaticamente quando `SMTP_SMARTHOST` aponta para `gmail.com`, mas recomenda-se salvar os 16 caracteres sem espaços.)*
+
 ### Passo 2.2 — Criar e preencher `integrante_B/.env`
 ```bash
 cd ~/Projeto_Final/integrante_B
@@ -288,12 +290,15 @@ sed -i 's/\r$//' ~/Projeto_Final/integrante_A/zabbix/.env \
 ```
 
 #### Opção B — Criar as pastas e arquivos do zero (caso tenha feito `git clone` em outro PC)
-Substitua `SUA_SENHA_POSTGRES` e `SUA_COMMUNITY_SNMP` pelos valores desejados:
+Você pode copiar [`integrante_A/zabbix/.env.example`](../integrante_A/zabbix/.env.example) (`cp integrante_A/zabbix/.env.example integrante_A/zabbix/.env`) ou criar direto substituindo `SUA_SENHA_POSTGRES` e `SUA_COMMUNITY_SNMP` pelos valores desejados (`ZBX_ADMIN_PASSWORD`, `ZBX_TELEGRAM_BOT_TOKEN` e `ZBX_TELEGRAM_CHAT_ID` são opcionais para o [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py)):
 ```bash
 mkdir -p ~/Projeto_Final/integrante_A/snmp ~/Projeto_Final/integrante_A/zabbix
 
 cat << 'EOF' > ~/Projeto_Final/integrante_A/zabbix/.env
 POSTGRES_PASSWORD=SUA_SENHA_POSTGRES
+ZBX_ADMIN_PASSWORD=zabbix
+ZBX_TELEGRAM_BOT_TOKEN=
+ZBX_TELEGRAM_CHAT_ID=
 EOF
 
 cat << 'EOF' > ~/Projeto_Final/integrante_A/snmp/.community
@@ -328,12 +333,9 @@ Agora que recebemos a entrega final `v3` da Integrante A, a topologia [`integran
    sudo bash bootstrap-integracao.sh
    ```
    - *(Dica se você subiu o Zabbix isolado antes: o `bootstrap-integracao.sh` detecta automaticamente se a rede `zabbix-gerencia` antiga era `bridge` e a recria como `macvlan` presa à `sw-gerencia`.)*
-   - **Se o volume `cafeplanalto-zabbix-postgres-data` ainda estiver vazio (sem o dump do banco da Integrante A):**
+   - **Se o volume `cafeplanalto-zabbix-postgres-data` ainda estiver vazio (instalação do zero):**
      1. Aguarde ~30–90s na primeira subida enquanto o `zabbix-server` cria as tabelas no PostgreSQL (antes disso aparece `table "dbversion" was not found`).
-     2. Abra **`http://127.0.0.1:8080`** (`Admin` / `zabbix`).
-     3. Em *Data collection → Templates*, importe [`integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml`](../integrante_A/zabbix/templates/template_net_generic_snmp_custom.yaml).
-     4. Em *Monitoring → Maps*, importe [`integrante_A/zabbix/maps/cafeplanalto-topologia.yaml`](../integrante_A/zabbix/maps/cafeplanalto-topologia.yaml).
-     *(Caso a Integrante A te envie um backup/dump SQL do banco `zabbix` dela com hosts/triggers/usuário Telegram já cadastrados, restaure no `cafeplanalto-postgres` para não precisar recadastrar na interface.)*
+     2. Ao usar **`make up`** na raiz do projeto, o script [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py) já executa o provisionamento completo (`Z1–Z8`) via JSON-RPC API automaticamente! Se quiser rodar o provisionamento após subir apenas `integrante_A/`, execute `python3 ../scripts/provision-zabbix.py` (ele importa `template_net_generic_snmp_custom.yaml` e `cafeplanalto-topologia.yaml`, ajusta LLD para `2m` e ICMP para `15s`, cria os 8 hosts, itens SNMP dinâmicos, cenário web 2 passos, dependências anti-cascata, dashboard e proxy Squid).
 
 2. **Nos próximos dias ou após reiniciar o Windows/WSL2:**
    ```bash
@@ -411,13 +413,14 @@ cd ~/Projeto_Final
 make up
 ```
 O comando `make up` (`scripts/up-integracao.sh`) faz tudo em ordem segura:
-1. Libera portas locais pausando eventual `integrante_B/docker-compose.yml` local e conciliando a rede `macvlan` `zabbix-gerencia` com o `start-lab.sh`.
-2. Executa `bootstrap-integracao.sh` na 1ª subida do zero (ou `start-lab.sh` quando o ambiente base já existe), garantindo os 9 nós Containerlab e os 4 contêineres Zabbix.
-3. Sobe os 10 contêineres de observabilidade da Parte B (`docker-compose.integracao.yml` — sidecars `nginx-exporter`/`postgres-exporter` + `.20–.27` na `macvlan`) usando `prometheus.clab.yml`.
-4. Roda automaticamente `make verify` (`scripts/verify-integracao.sh`):
+1. Libera portas locais pausando eventual `integrante_B/docker-compose.yml` local e conciliando a rede `macvlan` `zabbix-gerencia` com o `start-lab.sh` (incluindo remoção de `macvlan` obsoleta após reboot do WSL2).
+2. Executa `bootstrap-integracao.sh` na 1ª subida do zero — ou, quando as imagens e volume já existem (inclusive após `make down`), recria apenas bridges/topologia com imagens locais e chama `start-lab.sh`, garantindo os 9 nós Containerlab e os 4 contêineres Zabbix sem passos manuais.
+3. Executa [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py) de forma idempotente para garantir os 8 hosts (`r-matriz`, `r-filial`, `dns`, `web`, `api`, `db`, `cliente-carga`, `sonda`), templates oficiais + SNMP customizado (`LLD 2m`), coleta ICMP `15s`, cenário web 2 passos, dependências anti-cascata, mapa `Cafe Planalto - Topologia de Rede` e dashboard `Cafe Planalto - Infraestrutura`.
+4. Sobe os 10 contêineres de observabilidade da Parte B (`docker-compose.integracao.yml` — exporters `nginx-exporter`/`postgres-exporter` + `.20–.27` na `macvlan`) usando `prometheus.clab.yml`, garantindo a rota `default via 172.20.99.1` também no Docker Engine `27.x`.
+5. Roda automaticamente `make verify` (`scripts/verify-integracao.sh`):
    - Confirma todos os **23 contêineres ativos** (`9` Containerlab + `4` Zabbix + `10` Parte B), incluindo `nginx-exporter` (`.28`) e `postgres-exporter` (`.29`) na `macvlan` para resistirem à Falha 4.
-   - **Auditoria Anti-`eth0`:** garante que nenhum contêiner de monitoramento recebeu IP `172.30.0.x` e que a rota `default` do Prometheus sai `via 172.20.99.1` (`r-matriz`).
-   - Valida **`10/10` jobs `UP`** no Prometheus (`http://127.0.0.1:9090/targets`), **`probe_success == 1`** em HTTP/DNS/ICMP pela Filial e resposta HTTP em Loja (`:8088`), Zabbix (`:8080`), Grafana (`:3000`), Loki (`:3100`) e Alertmanager (`:9093`).
+   - **Auditoria Anti-`eth0`, rota WAN e DNS:** garante que nenhum contêiner de monitoramento recebeu IP `172.30.0.x`, que a rota `default` do Prometheus sai `via 172.20.99.1` (`r-matriz`), e valida `traceroute` + `dig loja.cafeplanalto.lab` pela Filial.
+   - Valida **`10/10` jobs `UP`** (`13` alvos) no Prometheus (`http://127.0.0.1:9090/targets`), **`probe_success == 1`** em HTTP/DNS/ICMP pela Filial, séries `cAdvisor`, resposta HTTP em Loja (`:8088/health` e `:8088/metrics`), Zabbix (`:8080` + objetos Z1–Z8 + itens SNMP dinâmicos), Grafana (`:3000` + 4 dashboards), Loki (`:3100` + logs `{service="api"}`) e Alertmanager (`:9093`).
 
 *(Se você alterar algum código da observabilidade depois e quiser reconstruir imagens: `make up-build`. Para rodar só a verificação depois: `make verify`.)*
 

@@ -61,7 +61,8 @@ Traduzindo para os nomes mais comuns do dia a dia de desenvolvimento web:
 ### Camada 1: `web` — Front-end + Proxy Reverso Nginx ([`integrante_B/web/`](../../../integrante_B/web/))
 - **Por que o Nginx faz 2 papéis ao mesmo tempo?** Na porta `80` ele funciona tanto como **servidor do front-end** quanto como **recepcionista (proxy reverso)** para o back-end:
   - Quem abre `/` recebe o front-end visual ([`index.html`](../../../integrante_B/web/html/index.html), 100% offline sem depender da internet).
-  - Quem chama `/produtos`, `/pedidos`, `/health` ou `/admin/caos` é encaminhado por dentro para a `api` na porta `8000` ([`default.conf.template`](../../../integrante_B/web/templates/default.conf.template)). Assim, quem acessa de fora só precisa conhecer um endereço (`loja.cafeplanalto.lab`).
+  - Quem chama `/produtos`, `/pedidos`, `/health`, `/metrics` ou `/admin/caos` é encaminhado por dentro para a `api` na porta `8000` ([`default.conf.template`](../../../integrante_B/web/templates/default.conf.template)). Assim, quem acessa de fora só precisa conhecer um endereço (`loja.cafeplanalto.lab`).
+  - Na API ([`main.py`](../../../integrante_B/api/src/main.py)), `POST /admin/caos` aceita JSON, query string e `application/x-www-form-urlencoded` (`curl -d "latencia_ms=800"`).
   - Ele também carimba um código de rastreio **`X-Trace-Id`** em cada requisição e expõe um painel técnico interno na porta `8080/nginx_status` (`stub_status`) para monitoramento.
 - **Valide em 10 segundos:** abra `http://127.0.0.1:8089/nginx_status` e veja o total de requisições entrando em tempo real.
 

@@ -46,7 +46,7 @@ Portas locais (`127.0.0.1`, sem conflito com a porta `8080` do Zabbix):
 
 | Serviço | URL Local |
 | --- | --- |
-| **Loja (Nginx)** | `http://localhost:8088` |
+| **Loja (Nginx)** | `http://localhost:8088` (inclui `/metrics` via proxy) |
 | **Status Nginx (`stub_status`)** | `http://localhost:8089/nginx_status` |
 | **API / Swagger / Metrics** | `http://localhost:8000/docs` e `http://localhost:8000/metrics` |
 | **Prometheus (Targets & Alerts)** | `http://localhost:9090` |

@@ -49,7 +49,7 @@ Certifique-se de ter configurado os arquivos ignorados (`zabbix/.env`, `snmp/.co
 cd ~/Projeto_Final/integrante_A
 sudo bash bootstrap-integracao.sh
 ```
-> Na primeira inicialização sem volume pré-populado do Zabbix, aguarde ~30–90s até o `zabbix-server` criar as tabelas e importe os arquivos [`template_net_generic_snmp_custom.yaml`](zabbix/templates/template_net_generic_snmp_custom.yaml) e [`cafeplanalto-topologia.yaml`](zabbix/maps/cafeplanalto-topologia.yaml) na interface `http://127.0.0.1:8080`.
+> Na primeira inicialização sem volume pré-populado do Zabbix, aguarde ~30–90s até o `zabbix-server` criar as tabelas e execute `python3 ../scripts/provision-zabbix.py` (ou suba diretamente pela raiz com **`make up`**, que já executa o provisionamento Z1–Z8 automaticamente via API: 8 hosts, templates, LLD `2m`, ICMP `15s`, cenário web 2 passos, dependências anti-cascata, mapa [`cafeplanalto-topologia.yaml`](zabbix/maps/cafeplanalto-topologia.yaml) e dashboard).
 
 ### Reinicializações seguintes (ambiente já criado)
 ```bash

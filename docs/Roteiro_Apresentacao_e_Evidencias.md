@@ -35,7 +35,7 @@ Este guia unifica, em ordem cronológica e sem ficar alternando falas o tempo to
    date                                          # Conferir se data/hora batem com o Windows
    cd ~/Projeto_Final
    ```
-   > **Se ainda não tirou os espaços da Senha de App na linha 47 de `~/Projeto_Final/integrante_B/.env`:** remova os espaços (`SMTP_AUTH_PASSWORD=16caracteressemintervalos`) para o Alertmanager enviar e-mail pelo Gmail.
+   > *(O `entrypoint.sh` do Alertmanager já remove espaços automaticamente de Senhas de App do Gmail, e manter sem espaços no `integrante_B/.env` segue como boa prática.)*
 
 ### 1.2 Subir todo o ambiente e rodar a auditoria integrada
 Execute **um comando por vez** (não cole `make stop` ou `make down` junto!):
@@ -48,10 +48,10 @@ make test          # Roda a suíte pytest automatizada (API + Observabilidade)
 
 - **`✅ Resultado esperado (de `make up` / `make verify`):**
   1. `OK: Todos os 23 conteineres integrados estao ativos.` (os 9 nós Containerlab `r-matriz`, `r-filial`, `dns`, `web`, `api`, `db`, `cliente-carga`, `sonda`, `host-gerencia` + 4 contêineres Zabbix + 10 contêineres Parte B, **com `cafeplanalto-clab-promtail` em `running`, sem reiniciar**).
-  2. `Anti-eth0 ...: OK` em todos os serviços e `Rota default Prometheus: via 172.20.99.1 (OK)` (nenhum `172.30.0.x` nas coletas).
-  3. `OK: Todos os 10 jobs Prometheus estao UP (14 alvos).`
-  4. `OK: Todas as 6 sondas Blackbox (HTTP/DNS/ICMP) retornando probe_success=1.`
-  5. `OK: ... HTTP 200` / `HTTP 302` para Loja (`:8088`), Zabbix (`:8080`), Grafana (`:3000`), Loki (`:3100/ready`) e Alertmanager (`:9093/-/ready`).
+  2. `Anti-eth0 ...: OK` em todos os serviços, `Rota default Prometheus: via 172.20.99.1 (OK)`, `Traceroute Filial -> Matriz` e `DNS Filial` validados.
+  3. `OK: Todos os 10 jobs Prometheus estao UP (13 alvos).`
+  4. `OK: Todas as 6 sondas Blackbox (HTTP/DNS/ICMP) retornando probe_success=1.` e `cAdvisor` retornando séries de memória para os contêineres `cafeplanalto`.
+  5. `OK: ... HTTP 200` / `HTTP 302` para Loja (`:8088/health` e `:8088/metrics`), Zabbix (`:8080` com `Z1–Z8` e itens SNMP dinâmicos validados), Grafana (`:3000` com 4 dashboards), Loki (`:3100/ready` com logs `{service="api"}`) e Alertmanager (`:9093/-/ready`).
   6. No `make test`: **`22 passed`** (7 API + 15 Observabilidade).
   7. No `make caos-status`: WAN `UP`, rota `172.20.20.0/24 via 10.0.0.2` presente, qdisc `noqueue`/`pfifo_fast` (sem `netem`), `db` e `dns` em `running`, `/admin/caos` com `latencia_ms: 0` e `taxa_erro: 0.0`, `/health` retornando `200`.
 
@@ -136,7 +136,7 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   4. **`Z5` — *Monitoring → Web* (`Loja Cafe Planalto`):** Abra o cenário web de **2 passos**: Passo 1 (`GET /produtos` → HTTP 200 e texto esperado) e Passo 2 (`POST /pedidos` → HTTP 201 com criação de pedido real).
   5. **`Z6` — *Configuration → Triggers* (dependência):** Explique as severidades configuradas e mostre que os hosts da Filial (`cliente-carga`, `sonda`) têm **dependência** na trigger de queda do `r-filial` para evitar tempestade de alertas.
   6. **`Z7` — *Monitoring → Maps* (`Cafe Planalto - Topologia de Rede`):** Mostre todos os nós verdes e o enlace WAN exibindo tráfego real RX/TX, perda e latência.
-  7. **`Z8` — Dashboards e *Reports → Action log* + Telegram:** Mostre as páginas `Visão Operacional` / `Topologia de Rede` e o histórico de envio via **proxy Squid (`172.20.99.13:3128`)** para `api.telegram.org:443` (mostre uma notificação real recebida no celular/Telegram).
+  7. **`Z8` — Dashboards e *Reports → Action log* + Telegram:** Mostre o dashboard `Cafe Planalto - Infraestrutura` (páginas `Visao Operacional` e `Topologia de Rede`) e o histórico de envio via **proxy Squid (`172.20.99.13:3128`)** para `api.telegram.org:443` (mostre uma notificação real recebida no celular/Telegram). *(Tudo já sobe provisionado como código via [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py)!)*
 - **`✅ Resultado esperado:`** Todos os agentes `ZBX`/`SNMP` verdes, zero problemas ativos, cenário web `OK`, gráficos preenchidos e histórico de notificação `Sent` no Telegram.
 
 - **Frase única de transição (`7:00`):**
@@ -152,8 +152,8 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   1. Na **Aba 3 (Loja)**: mostre o badge **`Saúde: ok (postgres)`** e clique em **"Comprar 1 unidade"** em um café para criar um pedido ao vivo (aparece confirmação verde `#ID`, atravessando `web-gateway` → `r-matriz` → `web` Nginx → `api` FastAPI → `db` PostgreSQL). Aponte rapidamente a aba **Caos & Raio-X** (`/admin/caos`).
   2. No **Terminal WSL2**, prove os 2 sinais obrigatórios (`A2`):
      ```bash
-     # Métricas Prometheus obrigatórias (sem ID de pedido nos labels para não explodir cardinalidade!)
-     sudo docker exec clab-cafeplanalto-api curl -s http://127.0.0.1:8000/metrics | grep -E "^(http_requests_total|http_request_duration_seconds_bucket|pedidos_|db_pool)" | head -n 14
+     # Métricas Prometheus obrigatórias (direto via web-gateway :8088/metrics ou na api; sem ID de pedido nos labels!)
+     curl -s http://127.0.0.1:8088/metrics | grep -E "^(http_requests_total|http_request_duration_seconds_bucket|pedidos_|db_pool)" | head -n 14
 
      # Logs JSON estruturados com trace_id, rota, status e duracao_ms
      sudo docker logs --tail 3 clab-cafeplanalto-api
@@ -176,14 +176,14 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
 
 #### Parte B3 (`10:30 – 14:00`): Grafana Provisionado, Loki, Correlação 1-Clique e SLOs (`P4`, `O1`, `O2`, `O3` — 16 pts)
 - **Onde mostrar:** **Aba 7 (`http://127.0.0.1:3000`)**, abrindo os 4 dashboards JSON provisionados da pasta **Cafe Planalto**:
-  1. **`01 - Infraestrutura (USE)` (`P4`):** CPU, memória, disco do host (`node_exporter`), consumo por contêiner (`cAdvisor`) e status das sondas Blackbox.
-  2. **`02 - Aplicação (RED) & Logs` (`P4`, `O1`, `O2`):**
+  1. **`01 - Infraestrutura (Metodo USE) e Sondas` (`P4`):** CPU, memória e *load average* do host (`node_exporter`), CPU/RAM por contêiner (`cAdvisor`), conexões ativas/em espera do Nginx e PostgreSQL, tráfego/erros de rede e status/duração das sondas Blackbox.
+  2. **`02 - Aplicacao (Metodo RED) e Correlacao com Logs` (`P4`, `O1`, `O2`):**
      - Mostre **Taxa (~10 req/s contínuos → prova `A3`)**, **Erros 5xx** e **Duração `p95` (`histogram_quantile(0.95, ...)`)** — explique por que usamos `p95` em vez de média.
      - Mostre embaixo o **painel de logs do Loki** (`O1`: logs JSON coletados pelo `Promtail` via `docker.sock`).
-     - Demonstre a **Correlação 1-clique (`O2`):** passe o mouse no painel de erros/requisições e clique no **Data Link ("Investigar erros 5xx no Loki")** para abrir o *Explore* no datasource `loki`, herdando exatamente `${__from}`..`${__to}` com `{service="api"} | json | status >= 500`.
+     - Demonstre a **Correlação 1-clique (`O2`):** passe o mouse no painel **"Errors — Taxa de Erros 5xx (%)"** e clique no **Data Link (`"Abrir logs de erro da API no Loki (este intervalo)"`)** para abrir o *Explore* no datasource `loki`, herdando exatamente `${__from}`..`${__to}` com `{service="api"} | json | status >= 500`.
      - **`📸 [PRINT 05 — Relatório: Seção 4.2 / 4.3]`:** Dashboard `02 - RED` + salto 1-clique abrindo logs no Loki.
-  3. **`03 - Negócio Café Planalto` (`P4`):** Pedidos por minuto (`rate(pedidos_criados_total[1m]) * 60`), faturamento por hora/acumulado (R$) e distribuição por produto — lembrando que na API o pedido criado agora pelo navegador já refletiu aqui.
-  4. **`04 - SLOs & Orçamento de Erro` (`O3`):**
+  3. **`03 - Negocio (Pedidos e Faturamento)` (`P4`):** Pedidos por minuto (`rate(pedidos_criados_total[1m]) * 60`), faturamento por minuto (`R$/min`), total acumulado de pedidos, faturamento acumulado / ticket médio e mix da loja (`GET /produtos` vs. `POST /pedidos`) — lembrando que na API o pedido criado agora pelo navegador já refletiu aqui.
+  4. **`04 - SLOs e Orcamento de Erro (Error Budget)` (`O3`):**
      - **SLO 1 — Disponibilidade HTTP:** meta **`99,5%`** (orçamento de erro **`0,5%`** das requisições, sem `5xx` em `/produtos` e `/pedidos`).
      - **SLO 2 — Latência API:** meta **`>= 95%` abaixo de `300 ms`** (`le="0.3"`, orçamento **`5%`**).
      - Mostre o seletor de janela `slo_window` (`15m`, `1h`, `6h`, `24h`) e os medidores de **Orçamento de Erro Restante (%)** em ~100% no estado saudável.
@@ -359,13 +359,14 @@ Se o professor aplicar duas falhas juntas (conforme pág. 14 do enunciado):
 Siga esta ordem exata hoje em casa para gerar todos os prints e preencher todos os campos hoje pendentes em [`Relatório - Café Planalto (Lívia e Jean).pdf`](Relatorio_Comparativo_Base.md):
 
 ### Passo 1 — Subir tudo, testar Zabbix e coletar Tabela 9 (`docker stats`)
-1. Rode `make up-build` e `make verify` → tire **`PRINT 01`**.
-2. Abra `http://127.0.0.1:8080` (`Admin`/`zabbix`): confira se os hosts, template `template_net_generic_snmp_custom.yaml` e mapa `Cafe Planalto - Topologia de Rede` estão ativos (se for banco limpo pela primeira vez, importe os dois YAML em `integrante_A/zabbix/`).
+1. Rode `make up-build` e `make verify` → tire **`PRINT 01`**. *(O `scripts/provision-zabbix.py` já deixa os 8 hosts, templates, LLD `2m`, ICMP `15s`, cenário web 2 passos, dependências, mapa `Cafe Planalto - Topologia de Rede` e dashboard `Cafe Planalto - Infraestrutura` criados no Zabbix `:8080`!)*
+2. Abra `http://127.0.0.1:8080` (`Admin`/`zabbix`): confira os hosts `ZBX`/`SNMP` verdes, o mapa e os itens dinâmicos (`wan.rx[eth1]`, `wan.tx[eth1]`).
 3. Após 2 minutos estáveis, rode `docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"` 3 vezes → anote os totais e tire **`PRINT 02`** (**fecha Tabela 9!**).
+   - *Referência medida no WSL2 (carga `k6` de `10 req/s`, mediana de 3 amostras):* **Pilha Zabbix (4 contêineres)** = `1,60%` CPU e `308,3 MiB` RAM; **Pilha Moderna (11 contêineres c/ `sonda`)** = `2,40%` CPU e `492,6 MiB` RAM.
 4. Passe pelas abas `:8088`, `:9090/targets` (**`PRINT 04`**) e `:3000` (`02 - RED` **`PRINT 05`**, `04 - SLOs` **`PRINT 06`**).
 
 ### Passo 2 — Ensaiar as 7 falhas cronometrando para a Tabela 6
-Use o relógio do terminal para anotar os segundos entre a injeção, o disparo do alerta e a recuperação:
+Use o relógio do terminal para anotar os segundos entre a injeção, o disparo do alerta e a recuperação *(referências medidas previamente no WSL2 em `docs/Relatorio_Comparativo_Base.md`: Falha 1 Prom `30,5s`; Falha 2 Prom `33,5s`; Falha 3 Prom `44,0s`; Falha 4 Prom `28,0s`; Falha 5 Prom `48,0s`; Falha 6 Prom `66,7s`; Falha 7 Prom `20,0s`)*:
 ```bash
 # Exemplo de ciclo limpo para cada falha N = 1..7:
 date +"INJECAO %H:%M:%S" ; sudo bash scripts/caos.sh inject 1

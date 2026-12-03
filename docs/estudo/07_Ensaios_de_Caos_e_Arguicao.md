@@ -11,7 +11,7 @@ Este guia prepara você e a Integrante A para **os 20 minutos de apresentação 
 | **0–3 min** | **1. Arquitetura** | Mostrar o diagrama, plano de IPs (`10.0.0.0/30`, `.10.x`, `.20.x`, `.99.x`) e rotas estáticas no [`README.md`](../../README.md) e [`topology.integracao.yml`](../../integrante_A/infra/topology.integracao.yml). |
 | **3–6 min** | **2. Infraestrutura (I1–I4)** | No terminal: `ip route` em `r-matriz`/`r-filial`, `traceroute -n 172.20.10.21` a partir de `cliente-carga` (`172.20.20.1 → 10.0.0.1 → 172.20.10.21`), `dig @172.20.10.10 loja.cafeplanalto.lab` e pedido na loja (`:8088`). |
 | **6–10 min** | **3. Zabbix (Z1–Z8)** | Abrir `http://127.0.0.1:8080`: hosts com Agent 2 verde (`ZBX`), LLD SNMP nos roteadores (sem `eth0`), gráficos ICMP da WAN, cenário web 2 passos, **Mapa `Cafe Planalto - Topologia de Rede`** e histórico de alertas Telegram. |
-| **10–14 min** | **4. Prometheus + Grafana + Loki (P1–P4, O1–O3)** | Abrir `:9090/targets` (`10/10 UP`), `probe_success`, Alertmanager `:9093`, e no Grafana (`:3000`) passar pelos 4 dashboards: **USE**, **RED** (mostrando link 1-clique para o Loki), **Negócio** e **SLOs / Error Budget**. |
+| **10–14 min** | **4. Prometheus + Grafana + Loki (P1–P4, O1–O3)** | Abrir `:9090/targets` (`10/10 UP`, `13` alvos), `probe_success`, Alertmanager `:9093`, e no Grafana (`:3000`) passar pelos 4 dashboards: **USE**, **RED** (com Data Link `"Abrir logs de erro da API no Loki (este intervalo)"`), **Negócio** e **SLOs / Error Budget**. |
 | **14–18 min** | **5. Falhas ao vivo (2 sorteadas — 12 pts)** | O professor injeta 2 falhas do catálogo (ou combinadas). Narrar: **(1) o que acendeu nas duas ferramentas, (2) qual é a causa raiz vs. sintoma, (3) acompanhar a recuperação após restaurar**. |
 | **18–20 min** | **6. Arguição individual (fator `0,5` a `1,0`)** | Cada integrante responde sobre a parte que **não** apresentou — estude a Seção 3 abaixo! |
 
@@ -100,6 +100,6 @@ Isso demonstra domínio total para separar duas causas raiz simultâneas!
 2. **Por que `pedido_id` não entra como label no Prometheus?**
    - *Resposta:* Explodiria a **cardinalidade** (cada pedido criaria uma nova série temporal na RAM do Prometheus). IDs únicos (`pedido_id`, `trace_id`) vão para os **logs JSON no Loki**, mantendo o Prometheus enxuto para séries agregadas.
 3. **Como funciona a correlação de 1 clique entre métrica e log?**
-   - *Resposta:* No dashboard `02 - RED`, o gráfico de erros 5xx possui um **Data Link** que abre o Explore no datasource `loki` herdando `${__from}` e `${__to}` do ponto clicado e executando `{service="api"} | json | status >= 500`.
+   - *Resposta:* No dashboard `02 - RED`, o gráfico de erros 5xx possui um **Data Link (`"Abrir logs de erro da API no Loki (este intervalo)"`)** que abre o Explore no datasource `loki` herdando `${__from}` e `${__to}` do ponto clicado e executando `{service="api"} | json | status >= 500`.
 4. **Por que configuramos `nginx-exporter` (`.28`) e `postgres-exporter` (`.29`) na `macvlan` em vez de dentro do contêiner `db`?**
    - *Resposta:* Para que na **Falha 4** (`docker stop clab-cafeplanalto-db`), o `postgres-exporter` permaneça de pé reportando `pg_up == 0` (`BancoPostgreSQLFora`) através do `r-matriz`, em vez de morrer junto com o banco.

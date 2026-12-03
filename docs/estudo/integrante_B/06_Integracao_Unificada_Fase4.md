@@ -43,7 +43,7 @@ No Docker, uma rede **`macvlan` isolada** não permite mapear portas `127.0.0.1:
 
 ### 2) O perigo resolvido pelo `gw_priority: 100`
 Quando um contêiner tem **2 redes**, o Docker escolhe qual vira a **rota `default`**. Se ele escolhesse a `obs-acesso` no Prometheus, o pacote poderia errar o caminho! Então configuramos **`gw_priority: 100`** de forma inteligente:
-- **No Prometheus (`.20`), Grafana (`.22`), Loki (`.23`), cAdvisor (`.25`) e `web-gateway` (`.27`):** `gw_priority: 100` vai na **`zabbix-gerencia`** → garante `default via 172.20.99.1` (`r-matriz`), obrigando toda consulta interna a passar pelos roteadores reais!
+- **No Prometheus (`.20`), Grafana (`.22`), Loki (`.23`), cAdvisor (`.25`) e `web-gateway` (`.27`):** `gw_priority: 100` vai na **`zabbix-gerencia`** → garante `default via 172.20.99.1` (`r-matriz`), obrigando toda consulta interna a passar pelos roteadores reais! *(Para compatibilidade também com Docker Engine 27.x, [`scripts/up-integracao.sh`](../../../scripts/up-integracao.sh) reforça `ip route replace default via 172.20.99.1` via `nsenter` logo após subir o Compose.)*
 - **No Alertmanager (`.21`):** `gw_priority: 100` vai na **`obs-acesso`** + `dns: [8.8.8.8, 1.1.1.1]` → garante saída rápida para o servidor SMTP do Gmail enviar alertas **mesmo se a WAN ou o CoreDNS interno (Falha 7) caírem**!
 
 ### 3) Para que serve o `web-gateway` (`172.20.99.27`)?
@@ -56,10 +56,10 @@ Em [`integrante_B/observability/web-gateway/default.conf`](../../../integrante_B
 ### Como o `make up` concilia Parte A e Parte B?
 O `start-lab.sh` original da Integrante A recria a rede `zabbix-gerencia` após um reboot do WSL2 e **aborta por segurança** se encontrar outros contêineres plugados nela (`MEMBERS`).
 Para nunca alterar o `start-lab.sh` dela, o [`scripts/up-integracao.sh`](../../../scripts/up-integracao.sh) segue esta ordem exata:
-1. Pausa `docker-compose.yml` local (se estiver no ar) e remove temporariamente os contêineres da Parte B integrada (**sem `-v`**, preservando todos os volumes).
-2. Detecta automaticamente se é a **1ª subida do zero** (chama `bootstrap-integracao.sh`) ou se é **retomada após reinício** (chama `start-lab.sh`).
-3. Sobe os 10 contêineres de [`docker-compose.integracao.yml`](../../../integrante_B/docker-compose.integracao.yml) na `zabbix-gerencia` já pronta.
-4. Roda [`scripts/verify-integracao.sh`](../../../scripts/verify-integracao.sh) para auditar os 23 contêineres, confirmar que **zero** deles recebeu `172.30.0.x`, confirmar `default via 172.20.99.1` no Prometheus, confirmar **10/10 jobs `UP`**, **todas as sondas Blackbox = `1`** e todas as portas Web respondendo!
+1. Pausa `docker-compose.yml` local (se estiver no ar) e remove temporariamente os contêineres da Parte B integrada (**sem `-v`**, preservando todos os volumes), além de limpar eventual rede `zabbix-gerencia` obsoleta após reboot.
+2. Detecta automaticamente se é a **1ª subida do zero** (chama `bootstrap-integracao.sh`), se é **pós-`make down`** (recria apenas bridges + `containerlab deploy --reconfigure` usando imagens locais) ou se é **retomada após reinício** (chama `start-lab.sh`), e em seguida roda [`scripts/provision-zabbix.py`](../../../scripts/provision-zabbix.py).
+3. Sobe os 10 contêineres de [`docker-compose.integracao.yml`](../../../integrante_B/docker-compose.integracao.yml) na `zabbix-gerencia` já pronta e reforça a rota padrão `via 172.20.99.1`.
+4. Roda [`scripts/verify-integracao.sh`](../../../scripts/verify-integracao.sh) para auditar os 23 contêineres, confirmar que **zero** deles recebeu `172.30.0.x`, confirmar `default via 172.20.99.1` no Prometheus, `traceroute` e `dig` pela Filial, **10/10 jobs `UP` (`13` alvos)**, **6 sondas Blackbox = `1`**, séries `cAdvisor`, `/metrics`, logs no Loki, 4 dashboards no Grafana e objetos `Z1–Z8` no Zabbix!
 
 ### Valide em 10 segundos (quando rodar no WSL2)
 ```bash

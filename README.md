@@ -36,15 +36,15 @@ Laboratório prático integrado em **Containerlab + Docker Compose** simulando o
 
 ## 2. Pré-requisitos e Comandos Rápidos (`Makefile`)
 
-Antes da primeira subida no Ubuntu (WSL2 ou Linux nativo), configure os arquivos de ambiente locais descritos em [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md):
+Antes de iniciar no Ubuntu (WSL2 ou Linux nativo), configure os arquivos de ambiente locais descritos em [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md):
 - `integrante_B/.env` (a partir de `integrante_B/.env.example`)
-- `integrante_A/zabbix/.env`, `integrante_A/snmp/.community` e `integrante_A/snmp/snmpd-*.conf`
+- `integrante_A/zabbix/.env` (a partir de [`integrante_A/zabbix/.env.example`](integrante_A/zabbix/.env.example)), `integrante_A/snmp/.community` e `integrante_A/snmp/snmpd-*.conf`
 
 | Comando | O que faz |
 | --- | --- |
-| `make up` | Sobe **todo o ambiente integrado** (9 nós Containerlab + 4 Zabbix + 10 Parte B) e executa auditoria anti-`eth0` |
-| `make up-build` | Igual ao `make up`, forçando rebuild das imagens de observabilidade |
-| `make verify` | Confere 23 contêineres ativos, ausência de `172.30.0.x`, `10/10` jobs `UP` no Prometheus, Blackbox e URLs |
+| `make up` | Sobe **todo o ambiente integrado** (9 nós Containerlab + 4 Zabbix + 10 Parte B), executa [`scripts/provision-zabbix.py`](scripts/provision-zabbix.py) (provisionando Z1–Z8 via API) e roda a auditoria anti-`eth0` |
+| `make up-build` | Igual ao `make up`, forçando rebuild das imagens da aplicação, sonda e observabilidade |
+| `make verify` | Confere 23 contêineres ativos, ausência de `172.30.0.x`, `traceroute`/`dig` da Filial, `10/10` jobs `UP` (`13` alvos) no Prometheus, Blackbox, Loki, 4 dashboards Grafana e Zabbix Z1–Z8 |
 | `make stop` | Pausa pilhas Zabbix/Observabilidade e nós Containerlab (preserva todos os volumes) |
 | `make down` | Desmonta Zabbix/Observabilidade e enlaces Containerlab (`--cleanup`), **sem apagar volumes (`-v` proibido)** |
 | `make caos-status` / `make caos-restore` | Mostra o status das 7 condições de falha e restaura todas as falhas (`scripts/caos.sh inject <1..7>` para testar) |
@@ -57,11 +57,11 @@ Antes da primeira subida no Ubuntu (WSL2 ou Linux nativo), configure os arquivos
 
 | Serviço | URL | Credenciais / Observação |
 | --- | --- | --- |
-| **Loja Café Planalto (via `web-gateway` → `r-matriz` → `web`)** | `http://127.0.0.1:8088` | Catálogo, pedidos, Raio-X HTTP e painel de Caos |
+| **Loja Café Planalto (via `web-gateway` → `r-matriz` → `web`)** | `http://127.0.0.1:8088` | Catálogo, pedidos, `/metrics`, Raio-X HTTP e painel de Caos |
 | **Nginx `stub_status`** | `http://127.0.0.1:8089/nginx_status` | Estatísticas brutas do Nginx da Matriz |
-| **Zabbix Web** | `http://127.0.0.1:8080` | `Admin` / `zabbix` (importar template SNMP e mapa na 1ª subida) |
+| **Zabbix Web** | `http://127.0.0.1:8080` | `Admin` / `zabbix` (8 hosts, LLD `2m`, cenário web, mapa e dashboard provisionados via `scripts/provision-zabbix.py`) |
 | **Grafana (4 dashboards USE/RED/Negócio/SLOs)** | `http://127.0.0.1:3000` | `admin` / `admin` (ou valores de `integrante_B/.env`) |
-| **Prometheus** | `http://127.0.0.1:9090` | `/targets` (`10/10 UP`), `/alerts`, `/graph` |
+| **Prometheus** | `http://127.0.0.1:9090` | `/targets` (`10/10 UP`, `13` alvos), `/alerts`, `/graph` |
 | **Alertmanager (E-mail SMTP)** | `http://127.0.0.1:9093` | Regras com agrupamento, `inhibit_rules` e auto-resolução |
 | **Loki** | `http://127.0.0.1:3100/ready` | API LogQL integrada ao Grafana e correlação 1-clique |
 | **cAdvisor** | `http://127.0.0.1:8085` | Métricas de contêineres sem conflito com `:8080` do Zabbix |
