@@ -12,8 +12,8 @@ Este guia unifica, em ordem cronológica e sem ficar alternando falas o tempo to
 
 | Faixa de Tempo | Bloco | Responsável | O que cobre (Barema) | Regra de passagem |
 | --- | --- | --- | --- | --- |
-| **0:00 – 10:00** *(10 min seguidos)* | **Bloco A — Infraestrutura + Zabbix** | **Integrante A (Lívia)** | Topologia/IPs/Rotas (`I4`), Infra ao vivo (`I1`, `I2`, `I3`) e Zabbix completo (`Z1`–`Z8`) | Conduz sozinha do minuto 0 ao 10; passa o bastão **1 única vez** para o Jean |
-| **10:00 – 14:00** *(4 min seguidos)* | **Bloco B — Aplicação + Observabilidade** | **Integrante B (Jean)** | Loja 3 camadas/Métricas/Logs/Carga (`A1`–`A3`), Prometheus/Blackbox/Alertmanager (`P1`–`P3`) e Grafana 4 dashboards/Loki 1-clique/SLOs (`P4`, `O1`–`O3`) | Conduz sozinho do minuto 10 ao 14 |
+| **0:00 – 7:00** *(7 min seguidos — 40 pts)* | **Bloco A — Infraestrutura + Zabbix** | **Integrante A (Lívia)** | Topologia/IPs/Rotas (`I4`), Infra ao vivo (`I1`, `I2`, `I3`) e Zabbix completo (`Z1`–`Z8`) | Conduz sozinha do minuto 0 ao 7; passa o bastão **1 única vez** para o Jean |
+| **7:00 – 14:00** *(7 min seguidos — 40 pts)* | **Bloco B — Aplicação + Observabilidade** | **Integrante B (Jean)** | Loja 3 camadas/Métricas/Logs/Carga (`A1`–`A3`), Prometheus/Blackbox/Alertmanager (`P1`–`P3`) e Grafana 4 dashboards/Loki 1-clique/SLOs (`P4`, `O1`–`O3`) | Conduz sozinho do minuto 7 ao 14 |
 | **14:00 – 18:00** *(4 min)* | **Bloco C — Falhas ao Vivo (Professor)** | **Líder por camada** *(1 troca por falha)* | 2 falhas sorteadas (ou combinada) — **12 pts** | Falhas de rede (`1, 2, 3, 7`): **A** inicia e passa **1x** para **B**. Falhas de app/DB (`4, 5, 6`): **B** inicia e passa **1x** para **A**. |
 | **18:00 – 20:00** *(2 min)* | **Bloco D — Arguição Individual** | **Cruzada** *(A sobre B; B sobre A)* | Fator individual **`0,5` a `1,0`** | Responder com segurança **e provar na tela/terminal** |
 
@@ -85,13 +85,13 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
 
 ## 2. Roteiro Cronometrado da Apresentação (0:00 a 14:00)
 
-> **Regra de ouro de palco:** o **Integrante A (Lívia)** conduz **10 minutos seguidos** sem interrupções; depois o **Integrante B (Jean)** conduz **4 minutos seguidos** sem interrupções. Só há **1 troca de fala** nessa primeira metade!
+> **Regra de ouro de palco (50% / 50% no tempo e nos pontos):** o **Integrante A (Lívia)** conduz **7 minutos seguidos** (`40 pts`); depois o **Integrante B (Jean)** conduz **7 minutos seguidos** (`40 pts`). Só há **1 troca de fala** nessa primeira metade!
 
 ---
 
-### BLOCO A — INTEGRANTE A (Lívia Modesto) · `0:00` a `10:00` *(10 min contínuos)*
+### BLOCO A — INTEGRANTE A (Lívia Modesto) · `0:00` a `7:00` *(7 min contínuos)*
 
-#### Parte A1 (`0:00 – 3:00`): Arquitetura, Endereçamento e Rotas (`I4` — 2 pts)
+#### Parte A1 (`0:00 – 1:30`): Arquitetura, Endereçamento e Rotas (`I4` — 2 pts)
 - **Onde mostrar:** **Aba 1** (Figura 1 + Tabelas 2 e 3 do Relatório / [`README.md`](../README.md)) e mencionar [`integrante_A/infra/topology.integracao.yml`](../integrante_A/infra/topology.integracao.yml).
 - **O que falar (em ordem):**
   1. **Problema de negócio:** A Café Planalto possui **Matriz** e **Filial** ligadas por enlace **WAN `/30`** (`10.0.0.0/30`: `r-matriz .1`, `r-filial .2`).
@@ -103,7 +103,7 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   4. **Sincronismo IaC:** `wait-data.sh` segura os serviços até o Containerlab subir `eth1` + rotas; `DOCKER-USER` libera comutação nas 3 bridges (`sw-servicos`, `sw-filial`, `sw-gerencia`).
 - **`✅ Resultado esperado:`** Documentação e endereços IPs conferem exatamente com o ambiente em execução.
 
-#### Parte A2 (`3:00 – 6:00`): Verificação da Infraestrutura Ao Vivo (`I1`, `I2`, `I3` — 13 pts)
+#### Parte A2 (`1:30 – 3:00`): Verificação da Infraestrutura Ao Vivo (`I1`, `I2`, `I3` — 13 pts)
 - **Onde mostrar:** **Terminal WSL2**. Rode estes comandos curtos em sequência:
   ```bash
   # I1: Rotas estáticas nos dois roteadores + ip_forward
@@ -128,7 +128,7 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   - `traceroute` mostra **3 saltos exatos:** `172.20.20.1` → `10.0.0.1` → `172.20.10.21` (zero `172.30.0.x`).
   - `dig` retorna `172.20.10.20`; `curl /health` retorna `{"status":"ok","database":"postgres"}`.
 
-#### Parte A3 (`6:00 – 10:00`): Zabbix 8.0 LTS Completo (`Z1` a `Z8` — 25 pts)
+#### Parte A3 (`3:00 – 7:00`): Zabbix 8.0 LTS Completo (`Z1` a `Z8` — 25 pts)
 - **Onde mostrar:** **Aba 2 (`http://127.0.0.1:8080`)**, seguindo esta ordem de telas dentro do Zabbix:
   1. **`Z1` e `Z2` — *Monitoring → Hosts*:** Mostre `dns`, `web`, `api`, `db` com ícone **`ZBX` verde** (Zabbix Agent 2 + templates Linux, Nginx e PostgreSQL) e `r-matriz` / `r-filial` com ícone **`SNMP` verde**.
   2. **`Z3` — *Latest data* ou *Configuration → Hosts → Discovery* (`r-matriz` / `r-filial`):** Mostre que o **LLD SNMP** (`template_net_generic_snmp_custom.yaml`) descobriu automaticamente `eth1`, `eth2`, `eth3` filtrando `^eth[1-9][0-9]*$` (**excluindo `eth0`**!), exibindo tráfego RX/TX, erros e estado operacional `UP` com chaves dinâmicas por nome de interface (não quebra se `ifIndex` mudar).
@@ -139,14 +139,14 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   7. **`Z8` — Dashboards e *Reports → Action log* + Telegram:** Mostre as páginas `Visão Operacional` / `Topologia de Rede` e o histórico de envio via **proxy Squid (`172.20.99.13:3128`)** para `api.telegram.org:443` (mostre uma notificação real recebida no celular/Telegram).
 - **`✅ Resultado esperado:`** Todos os agentes `ZBX`/`SNMP` verdes, zero problemas ativos, cenário web `OK`, gráficos preenchidos e histórico de notificação `Sent` no Telegram.
 
-- **Frase única de transição (`10:00`):**
+- **Frase única de transição (`7:00`):**
   > *"Com a infraestrutura, rotas, DNS e o monitoramento clássico no Zabbix validados, passo a palavra para o Jean apresentar a aplicação instrumentada e a pilha de observabilidade com Prometheus, Alertmanager, Grafana e Loki."*
 
 ---
 
-### BLOCO B — INTEGRANTE B (Jean Jerri) · `10:00` a `14:00` *(4 min contínuos)*
+### BLOCO B — INTEGRANTE B (Jean Jerri) · `7:00` a `14:00` *(7 min contínuos)*
 
-#### Parte B1 (`10:00 – 11:00`): Aplicação 3 Camadas, Instrumentação e Carga Contínua (`A1`, `A2`, `A3` — 10 pts)
+#### Parte B1 (`7:00 – 8:30`): Aplicação 3 Camadas, Instrumentação e Carga Contínua (`A1`, `A2`, `A3` — 10 pts)
 - **Onde mostrar:** **Aba 3 (`http://127.0.0.1:8088`)** + **Terminal WSL2**.
 - **O que fazer ao vivo:**
   1. Na **Aba 3 (Loja)**: mostre o badge **`Saúde: ok (postgres)`** e clique em **"Comprar 1 unidade"** em um café para criar um pedido ao vivo (aparece confirmação verde `#ID`, atravessando `web-gateway` → `r-matriz` → `web` Nginx → `api` FastAPI → `db` PostgreSQL). Aponte rapidamente a aba **Caos & Raio-X** (`/admin/caos`).
@@ -165,7 +165,7 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   - Carga contínua do `cliente-carga` (`k6`, ~10 req/s a partir da Filial `172.20.20.20`) visível nos contadores subindo sozinhos.
 - **`📸 [PRINT 03 — Relatório: Seção 4.2]` (opcional):** Captura curta do `/metrics` + log JSON + página da Loja para documentar a instrumentação da Parte B.
 
-#### Parte B2 (`11:00 – 12:15`): Prometheus, Exporters na `macvlan`, Blackbox e Alertmanager (`P1`, `P2`, `P3` — 14 pts)
+#### Parte B2 (`8:30 – 10:30`): Prometheus, Exporters na `macvlan`, Blackbox e Alertmanager (`P1`, `P2`, `P3` — 14 pts)
 - **Onde mostrar:** **Aba 4 (`:9090/targets`)**, rápido `/graph`, **Aba 5 (`:9090/alerts`)** e **Aba 6 (`:9093`)**.
 - **O que falar e mostrar:**
   1. **`P1` (`:9090/targets`):** Mostre **todos os 10 jobs `UP`**: `api`, `nginx_exporter`, `postgres_exporter`, `node_exporter`, `cadvisor`, `prometheus`, `blackbox_exporter`, `blackbox_http`, `blackbox_dns`, `blackbox_icmp`.
@@ -174,7 +174,7 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   2. **`P2` (`:9090/graph`):** Consulte `probe_success` — mostre as **6 séries = `1`** vindas do Blackbox Exporter (`172.20.20.30`) na Filial: HTTP (`/produtos`, `/health`), DNS (`172.20.10.10:53`) e ICMP (`10.0.0.1`, `10.0.0.2`, `172.20.10.20`).
   3. **`P3` (`:9090/alerts` e `:9093`):** Mostre as **10 regras versionadas em [`alerts.yml`](../integrante_B/observability/prometheus/rules/alerts.yml)** (todas com `for:` e `severity`/`tipo`), e no **Alertmanager (`:9093`)** explique o agrupamento (`group_by: [alertname, servico, severity]`), as **2 regras de inibição** (crítico inibe warning do mesmo serviço; `EnlaceWANOuSondaIndisponivel` inibe sintomas Blackbox), o envio SMTP real para Gmail com `send_resolved: true` e `dns: [8.8.8.8, 1.1.1.1]` (funciona mesmo se o CoreDNS interno cair na Falha 7).
 
-#### Parte B3 (`12:15 – 14:00`): Grafana Provisionado, Loki, Correlação 1-Clique e SLOs (`P4`, `O1`, `O2`, `O3` — 16 pts)
+#### Parte B3 (`10:30 – 14:00`): Grafana Provisionado, Loki, Correlação 1-Clique e SLOs (`P4`, `O1`, `O2`, `O3` — 16 pts)
 - **Onde mostrar:** **Aba 7 (`http://127.0.0.1:3000`)**, abrindo os 4 dashboards JSON provisionados da pasta **Cafe Planalto**:
   1. **`01 - Infraestrutura (USE)` (`P4`):** CPU, memória, disco do host (`node_exporter`), consumo por contêiner (`cAdvisor`) e status das sondas Blackbox.
   2. **`02 - Aplicação (RED) & Logs` (`P4`, `O1`, `O2`):**
@@ -393,7 +393,7 @@ date +"RESTORE %H:%M:%S" ; sudo bash scripts/caos.sh restore 1
 > **Atenção ao limite de páginas do PDF (enunciado pág. 14):** o relatório final entregue no Classroom deve ter entre **6 e 10 páginas**. Como a versão atual já está em ~11–12 páginas (com capa/folha de rosto/sumário ocupando as 3 primeiras), ao trocar os textos de *"não consolidado / pendente"* pelas medições reais e enxugar parágrafos repetitivos, mantenha o PDF final rigorosamente dentro da faixa de **6 a 10 páginas**!
 
 ### Passo 4 — Treinar o teste surpresa de reprodutibilidade (`I3` — 5 pts)
-Antes de encerrar seu ensaio de hoje, valide 1 vez o ciclo completo que o professor pode pedir no minuto `5:00`:
+Antes de encerrar seu ensaio de hoje, valide 1 vez o ciclo completo que o professor pode pedir perto do minuto `2:30`:
 ```bash
 cd ~/Projeto_Final
 make down
