@@ -4,7 +4,7 @@
   "tags": ["cafeplanalto", "red", "api", "loki"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "editable": true,
   "time": { "from": "now-15m", "to": "now" },
@@ -140,9 +140,31 @@
     {
       "id": 5,
       "type": "logs",
-      "title": "Logs de Erro da API (Loki — acompanhando intervalo do painel)",
+      "title": "Logs Recentes da API (Loki — JSON em tempo real)",
+      "description": "Exibe os logs JSON estruturados em tempo real de todas as requisicoes da API no intervalo selecionado.",
       "datasource": { "type": "loki", "uid": "loki" },
-      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 8 },
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service=\"api\"} | json"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "Logs de Erro 5xx da API (Loki — vazio quando saudavel)",
+      "description": "Mostra apenas requisicoes com status >= 500. Fica vazio quando a API esta 100% saudavel e preenche ao vivo nas Falhas 4 e 6.",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
       "targets": [
         {
           "refId": "A",
