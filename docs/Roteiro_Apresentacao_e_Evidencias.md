@@ -2,7 +2,7 @@
 
 Este guia unifica, em ordem cronológica e sem ficar alternando falas o tempo todo:
 1. **Guia de execução do projeto** (subida no WSL2, validação `make verify`, coleta de recursos e preparo da banca);
-2. **Roteiro cronometrado dos 20 minutos de apresentação** com blocos contínuos longos para **Integrante A (Lívia)** e **Integrante B (Jean)** — complementado pelos roteiros individuais imprimíveis em Word: [`Roteiro_Apresentacao_Livia_Cafe_Planalto.docx`](Roteiro_Apresentacao_Livia_Cafe_Planalto.docx) (Lívia) e [`Roteiro_Apresentacao_Jean_Cafe_Planalto.docx`](Roteiro_Apresentacao_Jean_Cafe_Planalto.docx) (Jean);
+2. **Roteiro cronometrado dos 20 minutos de apresentação** com blocos contínuos longos para **Integrante A (Lívia)** e **Integrante B (Jean)** — complementado pelos roteiros individuais de fala em Markdown: [`Roteiro_Apresentacao_Livia_Cafe_Planalto.md`](Roteiro_Apresentacao_Livia_Cafe_Planalto.md) (Lívia) e [`Roteiro_Apresentacao_Jean_Cafe_Planalto.md`](Roteiro_Apresentacao_Jean_Cafe_Planalto.md) (Jean);
 3. **Playbook dos testes de falhas ao vivo que o professor irá conduzir** (7 falhas do catálogo + falha combinada), com **resultados esperados**, **causa raiz vs. sintoma**, protocolo de narração e **restauração segura**;
 4. **Sinalização exata de prints e registros** (`📸` e `📝`) para fechar todas as pendências do relatório final em PDF (`6 a 10 páginas`).
 
