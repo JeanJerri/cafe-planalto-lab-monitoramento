@@ -500,7 +500,7 @@ def ensure_map_and_dashboard(api: ZabbixAPI, host_ids: list[str]) -> None:
                         "name": "Disponibilidade dos Hosts",
                         "x": 0,
                         "y": 0,
-                        "width": 24,
+                        "width": 36,
                         "height": 4,
                         "view_mode": 0,
                         "fields": [],
@@ -508,9 +508,9 @@ def ensure_map_and_dashboard(api: ZabbixAPI, host_ids: list[str]) -> None:
                     {
                         "type": "web",
                         "name": "Monitoramento Web (Loja Cafe Planalto)",
-                        "x": 24,
+                        "x": 36,
                         "y": 0,
-                        "width": 24,
+                        "width": 36,
                         "height": 4,
                         "view_mode": 0,
                         "fields": [],
@@ -520,10 +520,47 @@ def ensure_map_and_dashboard(api: ZabbixAPI, host_ids: list[str]) -> None:
                         "name": "Problemas Ativos (com Dependencias)",
                         "x": 0,
                         "y": 4,
-                        "width": 48,
-                        "height": 6,
+                        "width": 72,
+                        "height": 5,
                         "view_mode": 0,
                         "fields": [],
+                    },
+                    {
+                        "type": "svggraph",
+                        "name": "Trafego WAN (r-matriz eth1)",
+                        "x": 0,
+                        "y": 9,
+                        "width": 36,
+                        "height": 5,
+                        "view_mode": 0,
+                        "fields": [
+                            {"type": 0, "name": "show_problems", "value": 1},
+                            {"type": 1, "name": "ds.0.color", "value": "1A7C11"},
+                            {"type": 1, "name": "ds.0.hosts.0", "value": "r-matriz"},
+                            {"type": 1, "name": "ds.0.items.0", "value": "WAN: Bits*"},
+                            {"type": 1, "name": "lefty_min", "value": "0"},
+                            {"type": 1, "name": "reference", "value": "WAN01"},
+                        ],
+                    },
+                    {
+                        "type": "svggraph",
+                        "name": "CPU dos Servidores (web, api, db, dns)",
+                        "x": 36,
+                        "y": 9,
+                        "width": 36,
+                        "height": 5,
+                        "view_mode": 0,
+                        "fields": [
+                            {"type": 0, "name": "show_problems", "value": 1},
+                            {"type": 1, "name": "ds.0.color", "value": "00BFFF"},
+                            {"type": 1, "name": "ds.0.hosts.0", "value": "web"},
+                            {"type": 1, "name": "ds.0.hosts.1", "value": "api"},
+                            {"type": 1, "name": "ds.0.hosts.2", "value": "db"},
+                            {"type": 1, "name": "ds.0.hosts.3", "value": "dns"},
+                            {"type": 1, "name": "ds.0.items.0", "value": "CPU utilization"},
+                            {"type": 1, "name": "lefty_min", "value": "0"},
+                            {"type": 1, "name": "reference", "value": "CPU01"},
+                        ],
                     },
                 ],
             },
@@ -536,8 +573,8 @@ def ensure_map_and_dashboard(api: ZabbixAPI, host_ids: list[str]) -> None:
                         "name": "Cafe Planalto - Topologia de Rede",
                         "x": 0,
                         "y": 0,
-                        "width": 48,
-                        "height": 10,
+                        "width": 72,
+                        "height": 11,
                         "view_mode": 0,
                         "fields": [
                             {"type": 8, "name": "sysmapid.0", "value": sysmapid},
@@ -619,9 +656,10 @@ def ensure_telegram_and_action(api: ZabbixAPI, bot_token: str, chat_id: str) -> 
         {"filter": {"name": [action_name], "eventsource": 0}, "output": ["actionid"]},
     )
     if not actions:
-        # Nao duplica se ja existir alguma trigger action configurada manualmente
+        # Nao duplica se ja existir alguma trigger action habilitada manualmente
         any_actions = api.call("action.get", {"filter": {"eventsource": 0}, "output": ["actionid", "name", "status"]})
-        if not any_actions:
+        any_enabled = [a for a in any_actions if str(a.get("status")) == "0"]
+        if not any_enabled:
             usrgrps = api.call("usergroup.get", {"filter": {"name": ["Zabbix administrators"]}, "output": ["usrgrpid"]})
             if usrgrps:
                 api.call(
