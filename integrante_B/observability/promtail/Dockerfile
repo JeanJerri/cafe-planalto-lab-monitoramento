@@ -1,15 +1,7 @@
-FROM grafana/promtail:3.1.1 AS promtailbin
-
-FROM alpine:3.20
-
-RUN apk add --no-cache \
-    iproute2 \
-    curl \
-    ca-certificates
+FROM grafana/promtail:3.1.1
 
 RUN mkdir -p /etc/promtail /tmp/promtail
 
-COPY --from=promtailbin /usr/bin/promtail /usr/bin/promtail
 COPY promtail-config.yml /etc/promtail/config.yml
 
 ENV LOKI_PUSH_URL="http://loki:3100/loki/api/v1/push"

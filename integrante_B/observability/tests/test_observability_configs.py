@@ -169,9 +169,14 @@ def test_frontend_html_autocontido_e_integrado_com_api():
 def test_loki_e_promtail_configs_validos():
     loki_cfg = OBS_DIR / "loki" / "loki-config.yml"
     promtail_cfg = OBS_DIR / "promtail" / "promtail-config.yml"
+    promtail_df = OBS_DIR / "promtail" / "Dockerfile"
 
-    for arquivo in (loki_cfg, promtail_cfg):
+    for arquivo in (loki_cfg, promtail_cfg, promtail_df):
         assert b"\r" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+
+    promtail_df_text = _read_text(promtail_df)
+    assert "FROM grafana/promtail:3.1.1" in promtail_df_text
+    assert "FROM alpine:" not in promtail_df_text
 
     loki_text = _read_text(loki_cfg)
     assert "schema: v13" in loki_text
@@ -314,6 +319,9 @@ def test_makefile_e_scripts_orquestracao_validos():
     assert "172.20.99.1" in verify_sh
     assert "cafeplanalto-clab-nginx-exporter" in verify_sh
     assert "cafeplanalto-clab-postgres-exporter" in verify_sh
+    assert "read_env_var" in verify_sh
+    assert "{{.State.Status}}" in verify_sh
+    assert ". integrante_B/.env" not in verify_sh
 
 
 def test_fase5_script_caos_e_documentos_finais():
@@ -337,6 +345,8 @@ def test_fase5_script_caos_e_documentos_finais():
         "clab-cafeplanalto-db",
         "/admin/caos",
         "clab-cafeplanalto-dns",
+        "read_env_var",
     ):
         assert snippet in caos_text, f"Trecho ausente em scripts/caos.sh: {snippet}"
     assert "down -v" not in caos_text
+    assert ". integrante_B/.env" not in caos_text

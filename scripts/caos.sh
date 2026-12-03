@@ -4,14 +4,28 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 cd "$ROOT_DIR"
 
-if [ -f integrante_B/.env ]; then
-    set -a
-    # shellcheck disable=SC1091
-    . integrante_B/.env
-    set +a
-fi
+# Le variaveis de porta do .env sem executar o arquivo via 'source' (seguro mesmo com espacos em senhas)
+read_env_var() {
+    local key="$1"
+    local default_val="$2"
+    local val=""
+    if [ -f integrante_B/.env ]; then
+        val="$(awk -F= -v k="$key" '
+            /^[[:space:]]*#/ { next }
+            $1 ~ "^[[:space:]]*" k "[[:space:]]*$" {
+                sub(/^[^=]*=/, "", $0)
+                gsub(/\r$/, "", $0)
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", $0)
+                gsub(/^[\042\047]|[\042\047]$/, "", $0)
+                v = $0
+            }
+            END { print v }
+        ' integrante_B/.env)"
+    fi
+    printf '%s' "${val:-$default_val}"
+}
 
-WEB_PORT="${WEB_HOST_PORT:-8088}"
+WEB_PORT="$(read_env_var WEB_HOST_PORT 8088)"
 TOPOLOGY="integrante_A/infra/topology.integracao.yml"
 
 usage() {
@@ -171,7 +185,7 @@ show_status() {
     echo "2) Rota r-matriz p/ Filial: $(docker exec clab-cafeplanalto-r-matriz ip route show 172.20.20.0/24 2>/dev/null || echo 'AUSENTE')"
     echo "3) QoS/netem r-filial eth1: $(docker exec clab-cafeplanalto-r-filial tc qdisc show dev eth1 2>/dev/null || echo 'N/A')"
     echo "4) Container DB: $(docker inspect -f '{{.State.Status}}' clab-cafeplanalto-db 2>/dev/null || echo 'ausente')"
-    echo "5/6) Caos API: $(curl -fsS -X POST "http://127.0.0.1:${WEB_PORT}/admin/caos" -H 'Content-Type: application/json' -d '{}' 2>/dev/null || echo 'consulta GET/status via /health')"
+    echo "5/6) Caos API: $(curl -fsS "http://127.0.0.1:${WEB_PORT}/admin/caos" 2>/dev/null || docker exec clab-cafeplanalto-api curl -fsS http://127.0.0.1:8000/admin/caos 2>/dev/null || echo 'indisponivel')"
     echo "     /health API: $(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${WEB_PORT}/health" 2>/dev/null || echo 'erro')"
     echo "7) Container DNS: $(docker inspect -f '{{.State.Status}}' clab-cafeplanalto-dns 2>/dev/null || echo 'ausente')"
 }

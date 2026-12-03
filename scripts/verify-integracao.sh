@@ -9,19 +9,32 @@ if [ "${1:-}" = "--wait" ]; then
     WAIT_MODE=1
 fi
 
-# Carrega portas customizadas do .env se existir
-if [ -f integrante_B/.env ]; then
-    set -a
-    # shellcheck disable=SC1091
-    . integrante_B/.env
-    set +a
-fi
+# Le variaveis de porta do .env sem executar o arquivo via 'source' (seguro mesmo com espacos em senhas)
+read_env_var() {
+    local key="$1"
+    local default_val="$2"
+    local val=""
+    if [ -f integrante_B/.env ]; then
+        val="$(awk -F= -v k="$key" '
+            /^[[:space:]]*#/ { next }
+            $1 ~ "^[[:space:]]*" k "[[:space:]]*$" {
+                sub(/^[^=]*=/, "", $0)
+                gsub(/\r$/, "", $0)
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", $0)
+                gsub(/^[\042\047]|[\042\047]$/, "", $0)
+                v = $0
+            }
+            END { print v }
+        ' integrante_B/.env)"
+    fi
+    printf '%s' "${val:-$default_val}"
+}
 
-PROM_PORT="${PROMETHEUS_HOST_PORT:-9090}"
-AM_PORT="${ALERTMANAGER_HOST_PORT:-9093}"
-GRAFANA_PORT="${GRAFANA_HOST_PORT:-3000}"
-LOKI_PORT="${LOKI_HOST_PORT:-3100}"
-WEB_PORT="${WEB_HOST_PORT:-8088}"
+PROM_PORT="$(read_env_var PROMETHEUS_HOST_PORT 9090)"
+AM_PORT="$(read_env_var ALERTMANAGER_HOST_PORT 9093)"
+GRAFANA_PORT="$(read_env_var GRAFANA_HOST_PORT 3000)"
+LOKI_PORT="$(read_env_var LOKI_HOST_PORT 3100)"
+WEB_PORT="$(read_env_var WEB_HOST_PORT 8088)"
 
 fail() {
     echo "FALHA: $1" >&2
@@ -60,8 +73,8 @@ EXPECTED_CONTAINERS=(
 )
 
 for C in "${EXPECTED_CONTAINERS[@]}"; do
-    RUNNING="$(docker inspect -f '{{.State.Running}}' "$C" 2>/dev/null || echo "false")"
-    [ "$RUNNING" = "true" ] || fail "Conteiner fora do ar ou ausente: $C"
+    STATUS="$(docker inspect -f '{{.State.Status}}' "$C" 2>/dev/null || echo "missing")"
+    [ "$STATUS" = "running" ] || fail "Conteiner fora do ar ou reiniciando: $C (status=$STATUS)"
 done
 echo "OK: Todos os ${#EXPECTED_CONTAINERS[@]} conteineres integrados estao ativos."
 

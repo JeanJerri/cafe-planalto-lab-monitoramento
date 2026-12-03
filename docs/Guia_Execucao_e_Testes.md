@@ -38,10 +38,10 @@ cd ~/Projeto_Final
 ```
 *(Se já tiver o projeto no Windows e quiser copiar as alterações locais sem clonar do zero: `cp -r /mnt/c/Users/jeanj/Projetos/Projeto_E_Administracao_De_Redes/Projeto_Final ~/Projeto_Final`.)*
 
-### 1.3 Sincronizar o relógio do WSL2 (quando necessário)
-Se o notebook hibernou no Windows, o relógio do WSL2 pode atrasar e bagunçar gráficos/alertas. Para sincronizar:
+### 1.3 Conferir o relógio do WSL2 (quando necessário)
+Se o notebook hibernou no Windows, o relógio do WSL2 pode atrasar e bagunçar gráficos/alertas. Confira com `date` (o `hwclock` é opcional caso o pacote `util-linux-extra` esteja instalado):
 ```bash
-sudo hwclock -s
+command -v hwclock >/dev/null && sudo hwclock -s || true
 date
 ```
 
@@ -461,14 +461,19 @@ Agora que você já configurou tudo uma vez (`.env`, imagens e volumes), **não 
 
 ### Checklist rápido depois de reiniciar o Windows / WSL2
 ```bash
-sudo hwclock -s   # Sincroniza o relógio do WSL2 com o Windows
-docker ps         # Confere se o Docker está ativo e o que está rodando
+command -v hwclock >/dev/null && sudo hwclock -s || true   # Opcional: sincroniza relógio se hwclock existir
+date                                                       # Confere data/hora atual
+docker ps                                                  # Confere se o Docker está ativo e o que está rodando
 ```
 
 ### 7.1 Ambiente Completo Integrado (Recomendado — Fases 4 e 5)
+> **Execute um comando por vez** conforme a ação desejada (não cole os 4 comandos juntos, senão `make stop` e `make down` derrubam o ambiente logo após o `make up`):
 ```bash
 cd ~/Projeto_Final
 make up            # Recria bridges, enlaces Containerlab, macvlan Zabbix, Prometheus/Grafana e valida 10/10!
+```
+Comandos auxiliares (rodar separadamente quando precisar):
+```bash
 make caos-restore  # Garante que nenhuma falha simulada ficou ativa
 make stop          # Pausa rapido no fim do dia preservando bancos e metricas
 make down          # Desmonta tudo limpo preservando cafeplanalto-zabbix-postgres-data e volumes clab
