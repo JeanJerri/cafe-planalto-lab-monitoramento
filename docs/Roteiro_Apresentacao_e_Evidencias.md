@@ -2,8 +2,8 @@
 
 Este guia unifica, em ordem cronológica e sem ficar alternando falas o tempo todo:
 1. **Guia de execução do projeto** (subida no WSL2, validação `make verify`, coleta de recursos e preparo da banca);
-2. **Roteiro cronometrado dos 20 minutos de apresentação** com blocos contínuos longos para **Integrante A (Lívia)** e **Integrante B (Jean)**;
-3. **Playbook dos testes de falhas ao vivo que o professor irá conduzir** (7 falhas do catálogo + falha combinada), com **resultados esperados**, **causa raiz vs. sintoma** e **restauração segura**;
+2. **Roteiro cronometrado dos 20 minutos de apresentação** com blocos contínuos longos para **Integrante A (Lívia)** e **Integrante B (Jean)** — complementado pelos roteiros individuais imprimíveis em Word: [`Roteiro_Apresentacao_Livia_Cafe_Planalto.docx`](Roteiro_Apresentacao_Livia_Cafe_Planalto.docx) (Lívia) e [`Roteiro_Apresentacao_Jean_Cafe_Planalto.docx`](Roteiro_Apresentacao_Jean_Cafe_Planalto.docx) (Jean);
+3. **Playbook dos testes de falhas ao vivo que o professor irá conduzir** (7 falhas do catálogo + falha combinada), com **resultados esperados**, **causa raiz vs. sintoma**, protocolo de narração e **restauração segura**;
 4. **Sinalização exata de prints e registros** (`📸` e `📝`) para fechar todas as pendências do relatório final em PDF (`6 a 10 páginas`).
 
 ---
@@ -91,103 +91,123 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
 
 ### BLOCO A — INTEGRANTE A (Lívia Modesto) · `0:00` a `7:00` *(7 min contínuos)*
 
+> **Apoio silencioso durante `0:00 – 7:00` (Jean):** mantenha abertas as abas `:8088`, `:9090/targets`, `:9090/alerts`, `:9093`, `:3000` e Gmail, com o terminal pronto para o pedido da filial no minuto `7:00` — sem disputar navegação na tela.
+
 #### Parte A1 (`0:00 – 1:30`): Arquitetura, Endereçamento e Rotas (`I4` — 2 pts)
-- **Onde mostrar:** **Aba 1** (Figura 1 + Tabelas 2 e 3 do Relatório / [`README.md`](../README.md)) e mencionar [`integrante_A/infra/topology.integracao.yml`](../integrante_A/infra/topology.integracao.yml).
-- **O que falar (em ordem):**
-  1. **Problema de negócio:** A Café Planalto possui **Matriz** e **Filial** ligadas por enlace **WAN `/30`** (`10.0.0.0/30`: `r-matriz .1`, `r-filial .2`).
-  2. **Segmentação de LANs:**
+- **Onde mostrar ("Na tela"):** **Aba 1** (Figura 1 + Tabelas 2 e 3 do Relatório / [`README.md`](../README.md)) e mencionar [`integrante_A/infra/topology.integracao.yml`](../integrante_A/infra/topology.integracao.yml). Aponte primeiro Matriz e Filial, depois as três LANs e o enlace WAN `/30`.
+- **Micro-tempos e falas sugeridas:**
+  1. **`0:00 – 0:20` (Objetivo):** *"Nosso projeto representa a Café Planalto, uma empresa com matriz e filial ligadas por uma WAN. O objetivo foi acompanhar a rede e a loja virtual, identificar falhas e avisar a equipe. Eu vou apresentar a infraestrutura e o Zabbix; depois, o Jean apresenta a aplicação e a observabilidade."*
+  2. **`0:20 – 1:00` (Segmentação e caminho ponta a ponta):**
+     - **WAN (`10.0.0.0/30`):** `r-matriz .1`, `r-filial .2`.
      - **LAN Serviços (`172.20.10.0/24`):** gateway `.1`, `dns .10` (CoreDNS), `web .20` (Nginx), `api .21` (FastAPI), `db .22` (PostgreSQL).
      - **LAN Filial (`172.20.20.0/24`):** gateway `.1`, `cliente-carga .20` (k6 contínuo), `sonda .30` (Blackbox Exporter).
      - **LAN Gerência (`172.20.99.0/24` via `macvlan`):** gateway `.1`, Zabbix (`.10–.12`), Squid `.13`, pilha Prometheus/Alertmanager/Grafana/Loki/Exporters/Gateway (`.20–.29`) e `host-gerencia .100`.
-  3. **Regra de Ouro (`eth0` vs. dados):** `172.30.0.0/24` (`eth0`) existe apenas para gestão/acesso do Containerlab. Todas as rotas do laboratório (`172.20.0.0/16` e `10.0.0.0/30`) apontam para `eth1` via gateway `.1`, e toda a gerência fica na `macvlan` presa à `sw-gerencia` (`gw_priority: 100` no Prometheus).
-  4. **Sincronismo IaC:** `wait-data.sh` segura os serviços até o Containerlab subir `eth1` + rotas; `DOCKER-USER` libera comutação nas 3 bridges (`sw-servicos`, `sw-filial`, `sw-gerencia`).
+     - *Fala sugerida:* *"Na matriz, a LAN Serviços contém DNS, Web, API e banco de dados. A LAN Gerência reúne as ferramentas de monitoramento. Na filial ficam o gerador de carga e a sonda. O cliente consulta o DNS e acessa o Web atravessando os dois roteadores. O Web encaminha a requisição à API, que consulta ou grava no banco."*
+  3. **`1:00 – 1:30` (Ferramentas, rotas e `eth0` vs. dados):**
+     - `172.30.0.0/24` (`eth0`) existe apenas para gestão OOB do Containerlab. Todas as rotas de laboratório (`172.20.0.0/16` e `10.0.0.0/30`) usam `eth1` via gateway `.1`, e a gerência fica na `macvlan` (`sw-gerencia`, `gw_priority: 100` / `default via 172.20.99.1`).
+     - Sincronismo IaC: `wait-data.sh` segura os serviços até o Containerlab subir `eth1` + rotas; `DOCKER-USER` libera comutação nas 3 bridges (`sw-servicos`, `sw-filial`, `sw-gerencia`).
+     - *Fala sugerida:* *"O Docker executa os contêineres. O Containerlab cria a topologia e seus enlaces. O Compose organiza as pilhas de serviços. Usamos rotas estáticas entre as redes, e a coleta usa apenas os endereços das redes de dados, para que uma falha na WAN seja percebida."*
 - **`✅ Resultado esperado:`** Documentação e endereços IPs conferem exatamente com o ambiente em execução.
 
 #### Parte A2 (`1:30 – 3:00`): Verificação da Infraestrutura Ao Vivo (`I1`, `I2`, `I3` — 13 pts)
-- **Onde mostrar:** **Terminal WSL2**. Rode estes comandos curtos em sequência:
+- **Onde mostrar:** **Terminal WSL2**. Rode estes comandos curtos em sequência (consulte a Seção 3 para alternativas `nslookup`/`wget` caso precise):
   ```bash
-  # I1: Rotas estáticas nos dois roteadores + ip_forward
+  # 1:30–1:55 | I1: Rotas estáticas nos dois roteadores + ip_forward
   sudo docker exec clab-cafeplanalto-r-matriz ip route
   sudo docker exec clab-cafeplanalto-r-filial ip route
   sudo docker exec clab-cafeplanalto-r-matriz sysctl net.ipv4.ip_forward
 
-  # I1: Caminho real Filial -> WAN -> Matriz (sem passar por eth0!)
-  sudo docker exec clab-cafeplanalto-cliente-carga traceroute -n 172.20.10.21
+  # 1:55–2:20 | I1: Caminho real Filial -> WAN -> Matriz (sem passar por eth0!)
+  sudo docker exec clab-cafeplanalto-cliente-carga traceroute -n -m 5 -w 1 -q 1 172.20.10.20
 
-  # I2 e A1: DNS interno + acesso à loja a partir da Filial
-  sudo docker exec clab-cafeplanalto-cliente-carga dig @172.20.10.10 loja.cafeplanalto.lab +short
-  sudo docker exec clab-cafeplanalto-cliente-carga curl -s http://loja.cafeplanalto.lab/health
+  # 2:20–3:00 | I2 e conectividade: DNS interno + catálogo pela Filial
+  sudo docker exec clab-cafeplanalto-cliente-carga dig @172.20.10.10 loja.cafeplanalto.lab A +noall +answer +time=2 +tries=1
+  sudo docker exec clab-cafeplanalto-cliente-carga curl -sS --connect-timeout 2 --max-time 5 http://loja.cafeplanalto.lab/produtos | head -c 260
   ```
-- **Sobre o item `I3` (Ambiente reproduzível — 5 pts):**
-  - Mostre o [`Makefile`](../Makefile) / [`scripts/up-integracao.sh`](../scripts/up-integracao.sh) e explique: *"Com um único comando (`make up`), o ambiente recria bridges, topologia, rotas estáticas, firewall `DOCKER-USER`, agentes, pilha Zabbix preservando o volume e pilha Prometheus/Grafana."*
-  - *(Nota: Se o professor pedir para destruir e subir ao vivo em `I3`, rodar `make down` e em seguida `make up` — sem `-v` — que tudo volta sozinho sem passos manuais!)*
+- **Sobre o item `I3` (Ambiente reproduzível — 5 pts | Alinhamento pós-unificação):**
+  - Mostre o [`Makefile`](../Makefile) / [`scripts/up-integracao.sh`](../scripts/up-integracao.sh) / [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py) e explique: *"Com um único comando (`make up`), o ambiente recria bridges, topologia, rotas estáticas, firewall `DOCKER-USER`, agentes, pilha Prometheus/Grafana e executa o provisionamento idempotente do Zabbix via API (`Z1–Z8`)."*
+  - *(Nota de alinhamento para a dupla: a ressalva antiga presente no rascunho anterior sobre "só termos validado recuperação com `start-lab.sh`" já foi superada no repositório integrado — `make down` seguido de `make up` foi testado do zero em `~70s` recriando todas as configurações sem passo manual!)*
 - **`✅ Resultado esperado:`**
   - `r-matriz`: contém `172.20.20.0/24 via 10.0.0.2 dev eth1`.
   - `r-filial`: contém `172.20.10.0/24 via 10.0.0.1 dev eth1` e `172.20.99.0/24 via 10.0.0.1 dev eth1`.
   - `net.ipv4.ip_forward = 1`.
-  - `traceroute` mostra **3 saltos exatos:** `172.20.20.1` → `10.0.0.1` → `172.20.10.21` (zero `172.30.0.x`).
-  - `dig` retorna `172.20.10.20`; `curl /health` retorna `{"status":"ok","database":"postgres"}`.
+  - `traceroute` mostra **3 saltos exatos:** `172.20.20.1` → `10.0.0.1` → `172.20.10.20` (zero `172.30.0.x`).
+  - `dig` retorna `172.20.10.20`; `curl /produtos` retorna JSON dos produtos (HTTP 200). *(Lembrando que este GET prova conectividade/leitura; o POST de criação de pedido pela Filial é mostrado pelo Jean logo na abertura do Bloco B!)*
 
 #### Parte A3 (`3:00 – 7:00`): Zabbix 8.0 LTS Completo (`Z1` a `Z8` — 25 pts)
-- **Onde mostrar:** **Aba 2 (`http://127.0.0.1:8080`)**, seguindo esta ordem de telas dentro do Zabbix:
-  1. **`Z1` e `Z2` — *Monitoring → Hosts*:** Mostre `dns`, `web`, `api`, `db` com ícone **`ZBX` verde** (Zabbix Agent 2 + templates Linux, Nginx e PostgreSQL) e `r-matriz` / `r-filial` com ícone **`SNMP` verde**.
-  2. **`Z3` — *Latest data* ou *Configuration → Hosts → Discovery* (`r-matriz` / `r-filial`):** Mostre que o **LLD SNMP** (`template_net_generic_snmp_custom.yaml`) descobriu automaticamente `eth1`, `eth2`, `eth3` filtrando `^eth[1-9][0-9]*$` (**excluindo `eth0`**!), exibindo tráfego RX/TX, erros e estado operacional `UP` com chaves dinâmicas por nome de interface (não quebra se `ifIndex` mudar).
-  3. **`Z4` — Gráficos ICMP (`r-filial`, `cliente-carga`, `sonda`):** Mostre alcance, latência (`< 1 ms`) e perda (`0%`) da WAN e da Filial.
-  4. **`Z5` — *Monitoring → Web* (`Loja Cafe Planalto`):** Abra o cenário web de **2 passos**: Passo 1 (`GET /produtos` → HTTP 200 e texto esperado) e Passo 2 (`POST /pedidos` → HTTP 201 com criação de pedido real).
-  5. **`Z6` — *Configuration → Triggers* (dependência):** Explique as severidades configuradas e mostre que os hosts da Filial (`cliente-carga`, `sonda`) têm **dependência** na trigger de queda do `r-filial` para evitar tempestade de alertas.
-  6. **`Z7` — *Monitoring → Maps* (`Cafe Planalto - Topologia de Rede`):** Mostre todos os nós verdes e o enlace WAN exibindo tráfego real RX/TX, perda e latência.
-  7. **`Z8` — Dashboards e *Reports → Action log* + Telegram:** Mostre o dashboard `Cafe Planalto - Infraestrutura` (páginas `Visao Operacional` e `Topologia de Rede`) e o histórico de envio via **proxy Squid (`172.20.99.13:3128`)** para `api.telegram.org:443` (mostre uma notificação real recebida no celular/Telegram). *(Tudo já sobe provisionado como código via [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py)!)*
-- **`✅ Resultado esperado:`** Todos os agentes `ZBX`/`SNMP` verdes, zero problemas ativos, cenário web `OK`, gráficos preenchidos e histórico de notificação `Sent` no Telegram.
+- **Onde mostrar ("Na tela"):** **Aba 2 (`http://127.0.0.1:8080`)**, seguindo esta ordem de telas dentro do Zabbix (sem editar/salvar regras durante a fala):
+  1. **`3:00–3:25` (`Z1` e `Z2`) — *Data collection → Hosts* / *Monitoring → Hosts*:** Mostre `dns`, `web`, `api`, `db` com **`ZBX` verde** (Agent 2 + templates Linux, Nginx e PostgreSQL) e `r-matriz` / `r-filial` com **`SNMP` verde**.
+  2. **`3:25–4:05` (`Z3`) — *Discovery* (`r-matriz`) + *Monitoring → Latest data*:** Mostre **ambos os mecanismos** trabalhando juntos: (a) a regra LLD `Network interfaces discovery` habilitada filtrando `^eth[1-9][0-9]*$` (excluindo `eth0`), e (b) os itens personalizados por nome (`wan.rx[eth1]`, `wan.tx[eth1]`) usados no mapa para que trocas de `ifIndex` ao recriar enlaces não quebrem os indicadores. Confira horário recente de coleta.
+  3. **`4:05–4:30` (`Z4`) — Gráficos ICMP (`r-filial`, `cliente-carga`, `sonda`):** Mostre alcance, latência (`< 1 ms`) e perda (`0%`) em janela recente — explicando que ICMP complementa SNMP (uma interface pode estar UP e mesmo assim faltar rota).
+  4. **`4:30–5:00` (`Z5`) — *Web scenarios* (`Loja Cafe Planalto`):** Mostre os **2 passos** (`GET /produtos` esperando `200` e texto da loja; `POST /pedidos` esperando `201`) e o resultado recente em *Monitoring → Hosts → Web*.
+     - *Salvaguardas técnicas:* o cenário Web parte da LAN Gerência (`172.20.99.10`), por isso seus pedidos sintéticos aparecem nas métricas de negócio; e `Last failed step` indica o **número do passo que falhou** (`0` = OK), não uma contagem de erros.
+  5. **`5:00–5:40` (`Z6`) — *Triggers* e *Dependencies*:** Mostre a trigger principal `WAN: Enlace ou comunicacao com a Filial indisponivel` e abra uma trigger dependente em `cliente-carga` / `sonda` na aba **Dependencies** para provar o bloqueio de alertas em cascata. *(Foque na trigger customizada principal, sem prometer disparo da trigger genérica `Link down` caso `{$IFCONTROL}` de `eth1` esteja em `0`.)*
+  6. **`5:40–6:15` (`Z7`) — *Monitoring → Maps* (`Cafe Planalto - Topologia de Rede`):** Aponte matriz, filial, 3 LANs, WAN com tráfego real RX/TX, perda e latência (sem entrar em edição).
+  7. **`6:15–6:45` (`Z8`) — Dashboard `Cafe Planalto - Infraestrutura` + *Alerts / Action log* + Telegram:** Mostre as páginas `Visao Operacional` e `Topologia de Rede`, deixe acessíveis *Alerts → Actions → Trigger actions*, *Reports → Action log* (envio via Squid `172.20.99.13:3128`) e o **Telegram** pronto para a notificação ao vivo na etapa de falhas. *(Tudo sobe provisionado como código via [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py).)*
+- **`✅ Resultado esperado:`** Todos os agentes `ZBX`/`SNMP` verdes, zero problemas ativos, cenário web `OK`, gráficos preenchidos e dependências/mapa ativos.
 
-- **Frase única de transição (`7:00`):**
-  > *"Com a infraestrutura, rotas, DNS e o monitoramento clássico no Zabbix validados, passo a palavra para o Jean apresentar a aplicação instrumentada e a pilha de observabilidade com Prometheus, Alertmanager, Grafana e Loki."*
+- **Frase única de transição (`6:45 – 7:00`):**
+  > *"Até aqui mostramos a conectividade e o monitoramento da infraestrutura e do Zabbix. Agora o Jean vai apresentar a aplicação em três camadas, as métricas, os logs e como Prometheus, Grafana e Loki ajudam a investigar o comportamento da loja."*
 
 ---
 
 ### BLOCO B — INTEGRANTE B (Jean Jerri) · `7:00` a `14:00` *(7 min contínuos)*
 
+> **Apoio silencioso durante `7:00 – 14:00` (Lívia):** mantenha o Zabbix (*Problems* e *Maps*) e o Telegram acessíveis para a etapa de falhas (`14:00`), sem disputar a condução na tela.
+
 #### Parte B1 (`7:00 – 8:30`): Aplicação 3 Camadas, Instrumentação e Carga Contínua (`A1`, `A2`, `A3` — 10 pts)
-- **Onde mostrar:** **Aba 3 (`http://127.0.0.1:8088`)** + **Terminal WSL2**.
-- **O que fazer ao vivo:**
-  1. Na **Aba 3 (Loja)**: mostre o badge **`Saúde: ok (postgres)`** e clique em **"Comprar 1 unidade"** em um café para criar um pedido ao vivo (aparece confirmação verde `#ID`, atravessando `web-gateway` → `r-matriz` → `web` Nginx → `api` FastAPI → `db` PostgreSQL). Aponte rapidamente a aba **Caos & Raio-X** (`/admin/caos`).
-  2. No **Terminal WSL2**, prove os 2 sinais obrigatórios (`A2`):
+- **Onde mostrar ("Na tela"):** **Aba 3 (`http://127.0.0.1:8088`)** + **Terminal WSL2**.
+- **Micro-tempos e ações ao vivo:**
+  1. **`7:00 – 7:35` (`A1` — Loja na UI e pedido originado na Filial):**
+     - Na **Aba 3 (`:8088`)**: mostre o badge **`Saúde: ok (postgres)`**, aponte rapidamente a aba **Caos & Raio-X** (`/admin/caos`) e clique em **"Comprar 1 unidade"** em um café para criar um pedido ao vivo pela interface (`#ID`).
+     - No **Terminal WSL2**, execute um **`POST /pedidos` diretamente de dentro de `clab-cafeplanalto-cliente-carga` (`172.20.20.20`)** para provar que a criação de pedido atravessa `r-filial → WAN → r-matriz → web → api → db` (não apenas via gateway local):
+       ```bash
+       sudo docker exec clab-cafeplanalto-cliente-carga curl -sS -i -X POST http://loja.cafeplanalto.lab/pedidos -H "Content-Type: application/json" -d '{"produto_id":1,"quantidade":1,"cliente":"Filial Ao Vivo"}'
+       ```
+     - *Fala sugerida:* *"A loja roda em três camadas: Nginx na borda, FastAPI na regra de negócio e PostgreSQL na persistência. Este comando parte diretamente do cliente na filial, resolve o DNS interno, atravessa os dois roteadores e grava o pedido no banco com retorno HTTP 201."*
+  2. **`7:35 – 8:10` (`A2` — Métricas `/metrics` e logs JSON):**
      ```bash
-     # Métricas Prometheus obrigatórias (direto via web-gateway :8088/metrics ou na api; sem ID de pedido nos labels!)
+     # Métricas Prometheus obrigatórias (sem ID de pedido ou trace_id nos labels!)
      curl -s http://127.0.0.1:8088/metrics | grep -E "^(http_requests_total|http_request_duration_seconds_bucket|pedidos_|db_pool)" | head -n 14
 
      # Logs JSON estruturados com trace_id, rota, status e duracao_ms
      sudo docker logs --tail 3 clab-cafeplanalto-api
      ```
+     - *Fala sugerida:* *"Nos `/metrics`, mantemos apenas labels de baixa cardinalidade como método, rota e status, evitando explosão de séries em memória. Detalhes únicos por requisição, como o `trace_id`, vão para os logs JSON estruturados coletados pelo Promtail."*
+  3. **`8:10 – 8:30` (`A3` — Carga contínua da Filial):** destaque nos próprios contadores ou no terminal que o contêiner `cliente-carga` (`k6`, `172.20.20.20`) gera tráfego constante (~10 req/s) simulando catálogo e compras da filial.
 - **`✅ Resultado esperado:`**
-  - Pedido `#ID` criado na hora;
-  - `/metrics` exibe `http_requests_total{metodo=...,rota=...,status=...}`, `http_request_duration_seconds_bucket`, `pedidos_criados_total`, `pedidos_valor_reais_total` e `db_pool_conexoes_em_uso`;
-  - `docker logs` exibe linhas JSON com `timestamp`, `nivel`, `rota`, `status`, `duracao_ms` e `trace_id`;
-  - Carga contínua do `cliente-carga` (`k6`, ~10 req/s a partir da Filial `172.20.20.20`) visível nos contadores subindo sozinhos.
+  - UI exibe pedido `#ID` e comando na filial retorna `HTTP/1.1 201 Created`;
+  - `/metrics` exibe `http_requests_total`, `http_request_duration_seconds_bucket`, `pedidos_criados_total`, `pedidos_valor_reais_total` e `db_pool_conexoes_em_uso`;
+  - `docker logs` exibe linhas JSON com `timestamp`, `nivel`, `rota`, `status`, `duracao_ms` e `trace_id`.
 - **`📸 [PRINT 03 — Relatório: Seção 4.2]` (opcional):** Captura curta do `/metrics` + log JSON + página da Loja para documentar a instrumentação da Parte B.
 
 #### Parte B2 (`8:30 – 10:30`): Prometheus, Exporters na `macvlan`, Blackbox e Alertmanager (`P1`, `P2`, `P3` — 14 pts)
-- **Onde mostrar:** **Aba 4 (`:9090/targets`)**, rápido `/graph`, **Aba 5 (`:9090/alerts`)** e **Aba 6 (`:9093`)**.
-- **O que falar e mostrar:**
-  1. **`P1` (`:9090/targets`):** Mostre **todos os 10 jobs `UP`**: `api`, `nginx_exporter`, `postgres_exporter`, `node_exporter`, `cadvisor`, `prometheus`, `blackbox_exporter`, `blackbox_http`, `blackbox_dns`, `blackbox_icmp`.
-     - *Destaque de arquitetura:* todos os alvos usam exclusivamente `172.20.x.x` / `10.0.0.x` (nunca `172.30.0.x`), e `nginx-exporter` (`.28`) + `postgres-exporter` (`.29`) rodam na `macvlan` atravessando o `r-matriz` para que `pg_up == 0` continue reportado se o banco parar!
+- **Onde mostrar ("Na tela"):** **Aba 4 (`:9090/targets`)**, `/graph`, **Aba 5 (`:9090/alerts`)** e **Aba 6 (`:9093`)**.
+- **Micro-tempos e falas:**
+  1. **`8:30 – 9:10` (`P1` — `:9090/targets`):** Mostre **"todos os 10 jobs / 13 alvos esperados `UP`"** (*não diga número de contêineres Compose como se fosse número de targets*): `api`, `nginx_exporter`, `postgres_exporter`, `node_exporter`, `cadvisor`, `prometheus`, `blackbox_exporter`, `blackbox_http`, `blackbox_dns`, `blackbox_icmp`.
+     - *Destaque de arquitetura:* todos os alvos usam exclusivamente `172.20.x.x` / `10.0.0.x` (zero `172.30.0.x`), e `nginx-exporter` (`.28`) + `postgres-exporter` (`.29`) rodam na `macvlan` atravessando o `r-matriz` para que `pg_up == 0` continue reportado se o banco parar!
      - **`📸 [PRINT 04 — Relatório: Seção 4.2]`:** Print dos **10/10 jobs `UP`** em `:9090/targets`.
-  2. **`P2` (`:9090/graph`):** Consulte `probe_success` — mostre as **6 séries = `1`** vindas do Blackbox Exporter (`172.20.20.30`) na Filial: HTTP (`/produtos`, `/health`), DNS (`172.20.10.10:53`) e ICMP (`10.0.0.1`, `10.0.0.2`, `172.20.10.20`).
-  3. **`P3` (`:9090/alerts` e `:9093`):** Mostre as **10 regras versionadas em [`alerts.yml`](../integrante_B/observability/prometheus/rules/alerts.yml)** (todas com `for:` e `severity`/`tipo`), e no **Alertmanager (`:9093`)** explique o agrupamento (`group_by: [alertname, servico, severity]`), as **2 regras de inibição** (crítico inibe warning do mesmo serviço; `EnlaceWANOuSondaIndisponivel` inibe sintomas Blackbox), o envio SMTP real para Gmail com `send_resolved: true` e `dns: [8.8.8.8, 1.1.1.1]` (funciona mesmo se o CoreDNS interno cair na Falha 7).
+  2. **`9:10 – 9:45` (`P2` — `:9090/graph`):** Consulte `probe_success` — mostre as **6 séries = `1`** vindas do Blackbox Exporter (`172.20.20.30`) na Filial: HTTP (`/produtos`, `/health`), DNS (`172.20.10.10:53`) e ICMP (`10.0.0.1`, `10.0.0.2`, `172.20.10.20`).
+     - *Distinção obrigatória:* `up` mede se o Prometheus conseguiu coletar o Exporter; `probe_success` indica o resultado do teste sintético fim a fim a partir da Filial quando existe amostra válida.
+  3. **`9:45 – 10:30` (`P3` — `:9090/alerts` e `:9093`):** Mostre as **10 regras versionadas em [`alerts.yml`](../integrante_B/observability/prometheus/rules/alerts.yml)** (todas com `for:` e `severity`/`tipo`), e no **Alertmanager (`:9093`)** explique o agrupamento (`group_by: [alertname, servico, severity]`), as **2 regras de inibição** (crítico inibe warning do mesmo serviço; `EnlaceWANOuSondaIndisponivel` inibe sintomas Blackbox), `send_resolved: true` e `dns: [8.8.8.8, 1.1.1.1]` para envio SMTP ao Gmail mesmo se o CoreDNS cair.
+  - *Fala sugerida:* *"No Prometheus todos os dez jobs estão UP usando apenas endereços das redes de dados. O Blackbox na filial valida HTTP, DNS e ICMP de ponta a ponta. Quando um alerta passa da janela `for`, o Alertmanager agrupa, aplica regras de inibição para suprimir sintomas e envia e-mail SMTP com aviso de recuperação."*
 
 #### Parte B3 (`10:30 – 14:00`): Grafana Provisionado, Loki, Correlação 1-Clique e SLOs (`P4`, `O1`, `O2`, `O3` — 16 pts)
-- **Onde mostrar:** **Aba 7 (`http://127.0.0.1:3000`)**, abrindo os 4 dashboards JSON provisionados da pasta **Cafe Planalto**:
-  1. **`01 - Infraestrutura (Metodo USE) e Sondas` (`P4`):** CPU, memória e *load average* do host (`node_exporter`), CPU/RAM por contêiner (`cAdvisor`), conexões ativas/em espera do Nginx e PostgreSQL, tráfego/erros de rede e status/duração das sondas Blackbox.
-  2. **`02 - Aplicacao (Metodo RED) e Correlacao com Logs` (`P4`, `O1`, `O2`):**
-     - Mostre **Taxa (~10 req/s contínuos → prova `A3`)**, **Erros 5xx** e **Duração `p95` (`histogram_quantile(0.95, ...)`)** — explique por que usamos `p95` em vez de média.
-     - Mostre embaixo o **painel de logs do Loki** (`O1`: logs JSON coletados pelo `Promtail` via `docker.sock`).
-     - Demonstre a **Correlação 1-clique (`O2`):** passe o mouse no painel **"Errors — Taxa de Erros 5xx (%)"** e clique no **Data Link (`"Abrir logs de erro da API no Loki (este intervalo)"`)** para abrir o *Explore* no datasource `loki`, herdando exatamente `${__from}`..`${__to}` com `{service="api"} | json | status >= 500`.
+- **Onde mostrar ("Na tela"):** **Aba 7 (`http://127.0.0.1:3000`)**, abrindo os 4 dashboards JSON provisionados da pasta **Cafe Planalto**:
+  1. **`10:30 – 11:10` — `01 - Infraestrutura (Metodo USE) e Sondas` (`P4`):** CPU, memória e *load average* (`node_exporter`), CPU/RAM por contêiner (`cAdvisor`), conexões Nginx/PostgreSQL, rede e latência das sondas Blackbox.
+  2. **`11:10 – 12:15` — `02 - Aplicacao (Metodo RED) e Correlacao com Logs` (`P4`, `O1`, `O2`):**
+     - Mostre **Taxa (~10 req/s → comprova `A3`)**, **Erros 5xx** e **Duração `p95` (`histogram_quantile(0.95, ...)`)** — explicando por que `p95` protege contra *outliers* que a média esconde.
+     - Mostre embaixo o **painel de logs do Loki** (`O1`: Promtail lendo `docker.sock` em JSON).
+     - Clique ao vivo no **Data Link (`"Abrir logs de erro da API no Loki (este intervalo)"`)** no painel **"Errors — Taxa de Erros 5xx (%)"** (`O2`), caindo no *Explore* do datasource `loki` com `${__from}`..`${__to}` e `{service="api"} | json | status >= 500`.
      - **`📸 [PRINT 05 — Relatório: Seção 4.2 / 4.3]`:** Dashboard `02 - RED` + salto 1-clique abrindo logs no Loki.
-  3. **`03 - Negocio (Pedidos e Faturamento)` (`P4`):** Pedidos por minuto (`rate(pedidos_criados_total[1m]) * 60`), faturamento por minuto (`R$/min`), total acumulado de pedidos, faturamento acumulado / ticket médio e mix da loja (`GET /produtos` vs. `POST /pedidos`) — lembrando que na API o pedido criado agora pelo navegador já refletiu aqui.
-  4. **`04 - SLOs e Orcamento de Erro (Error Budget)` (`O3`):**
-     - **SLO 1 — Disponibilidade HTTP:** meta **`99,5%`** (orçamento de erro **`0,5%`** das requisições, sem `5xx` em `/produtos` e `/pedidos`).
+  3. **`12:15 – 12:55` — `03 - Negocio (Pedidos e Faturamento)` (`P4`):** Pedidos/min (`rate(pedidos_criados_total[1m]) * 60`), faturamento/min (`R$/min`), totais acumulados, ticket médio e mix (`GET /produtos` vs. `POST /pedidos`).
+  4. **`12:55 – 13:45` — `04 - SLOs e Orcamento de Erro (Error Budget)` (`O3`):**
+     - **SLO 1 — Disponibilidade HTTP:** meta **`99,5%`** (orçamento **`0,5%`**, sem `5xx` em `/produtos` e `/pedidos`).
      - **SLO 2 — Latência API:** meta **`>= 95%` abaixo de `300 ms`** (`le="0.3"`, orçamento **`5%`**).
-     - Mostre o seletor de janela `slo_window` (`15m`, `1h`, `6h`, `24h`) e os medidores de **Orçamento de Erro Restante (%)** em ~100% no estado saudável.
+     - Mostre o seletor `slo_window` (`15m`, `1h`, `6h`, `24h`) e o orçamento restante em ~100% no estado saudável.
      - **`📸 [PRINT 06 — Relatório: Seção 3.4 / 4.3]`:** Dashboard `04 - SLOs & Orçamento de Erro` (saudável e depois sob falha!).
+  5. **`13:45 – 14:00` — Fechamento do bloco:**
+     - *Fala sugerida:* *"Com os dashboards do Grafana, os logs no Loki correlacionados em um clique e o acompanhamento de SLOs e orçamento de erro, fechamos a observabilidade da aplicação. Agora estamos prontos para os testes de falhas ao vivo."*
 - **`✅ Resultado esperado:`** Todos os 4 dashboards carregados de arquivo JSON (sem "No data"), Loki retornando logs JSON em tempo real e cálculo ao vivo dos 2 SLOs e Error Budgets.
 
 ---
@@ -204,6 +224,27 @@ Deixe também **no celular (ou na segunda janela)**: **Telegram** aberto na conv
   - **Se cair Falha `4`, `5` ou `6` (Banco/API):** **Integrante B (Jean)** lidera no Prometheus/Grafana RED/Loki/SLOs/Alertmanager → passa **1 vez** para **Integrante A (Lívia)** mostrar Cenário Web/Agent 2/ICMP normal no Zabbix.
 
 > **Atenção na recuperação:** Para restaurar rápido sem esquecer rotas ou agentes, prefira `sudo bash scripts/caos.sh restore <N>` (ou `make caos-restore`). Se o professor reverter diretamente com `docker start`, lembre que `db` e `dns` perdem a interface `eth1` Containerlab e o `zabbix_agent2`, exigindo `restore 4` / `restore 7` (ou `start-lab.sh`). E na Falha 1, subir `eth1` do `r-filial` apaga as rotas estáticas que dependem dela se você não executar `ip route replace` (que o `restore 1` já faz!).
+
+### Como narrar sem antecipar a conclusão, confirmar recuperação e usar comandos de apoio
+- **Frase-modelo ao notar o sintoma (sem "chutar" antes de cruzar os sinais):**
+  > *"As ferramentas já estão acusando o sintoma. Vou conferir o horário da última coleta e cruzar o estado da rede e dos serviços no Zabbix com a sonda da filial, métricas RED e logs no Grafana/Loki antes de fechar a causa raiz."*
+- **Cuidados conceituais durante o diagnóstico e recuperação:**
+  1. **Nunca prometa tempo fixo de disparo ou recuperação** (ex.: dizer que "sempre volta em 32s") — intervalos de scrape/ping, cláusulas `for:` e janelas `rate(...)` determinam a transição; descreva somente o que estiver visível agora.
+  2. **Atualizar o navegador (F5) não força coleta nova** — confirme sempre **três pontos**: (a) restauração aplicada, (b) comunicação/requisição voltando a funcionar e (c) **nova coleta** marcando evento resolvido + `[RESOLVED]` no Telegram/Gmail.
+  3. **Sinais probabilísticos e de cache:** na Falha 3 (`loss 5%`) e na Falha 6 (`taxa_erro=0.2`), janelas curtas oscilam em torno da taxa configurada; na Falha 7 (`dns stop`), caches ou conexões já abertas podem atrasar o erro em alguns clientes.
+- **Comandos cirúrgicos de apoio (use apenas para confirmar uma hipótese após olhar Zabbix/Grafana) e alternativas:**
+  ```bash
+  # Diagnóstico pontual (não corrigem a falha — só confirmam causa raiz no terminal):
+  sudo docker exec clab-cafeplanalto-r-filial ip -br link show dev eth1
+  sudo docker exec clab-cafeplanalto-r-matriz ip route get 172.20.20.20
+  sudo docker exec clab-cafeplanalto-r-filial tc qdisc show dev eth1
+  sudo docker inspect clab-cafeplanalto-db clab-cafeplanalto-dns --format '{{.Name}} | {{.State.Status}}'
+  sudo docker logs --since 2m --tail 20 clab-cafeplanalto-api
+
+  # Alternativas caso dig ou curl precisem de substituto rápido na filial:
+  sudo docker exec clab-cafeplanalto-cliente-carga nslookup loja.cafeplanalto.lab 172.20.10.10
+  sudo docker exec clab-cafeplanalto-cliente-carga wget -S -O - -T 5 http://loja.cafeplanalto.lab/produtos
+  ```
 
 ---
 
@@ -323,6 +364,25 @@ Se o professor aplicar duas falhas juntas (conforme pág. 14 do enunciado):
 1. **Integrante A (Lívia) fecha a camada de rede (de baixo para cima / ponta a ponta):** olha SNMP em `r-matriz`/`r-filial` (`eth1` está **`UP`**) + ICMP Filial falhando → prova em `r-matriz ip route` que falta `172.20.20.0/24` → **Causa Raiz 1 = Falha 2 (rota removida)**.
 2. **Integrante B (Jean) testa a Matriz isoladamente:** acessa `http://127.0.0.1:8088/health` (ou olha `pg_up` / `02 - RED` + Loki no Grafana) → vê `pg_up == 0`, `503 Service Unavailable` e logs de erro de conexão PostgreSQL → **Causa Raiz 2 = Falha 4 (banco parado)**.
 - *Nota de pontuação:* separar duas causas raiz simultâneas usando apenas as ferramentas implantadas garante nota máxima nos critérios de diagnóstico!
+
+---
+
+### 3.1 Plano B de Tempo (`3 + 3 + 4 + 4 min` conforme os blocos originais do enunciado)
+Caso o professor exija seguir estritamente os 4 intervalos originais do enunciado em vez de `7 + 7 min`, a dupla apenas comprime o ritmo mantendo todos os itens do barema:
+
+| Intervalo | Bloco / Responsável | Como adaptar sem perder pontos |
+| --- | --- | --- |
+| **`0:00 – 3:00`** | **Arquitetura (Lívia)** | Amplie topologia, caminho ida/volta Filial ↔ Matriz e separação entre `eth0` (`172.30.0.0/24`) e redes `172.20.x.x` + `macvlan`. |
+| **`3:00 – 6:00`** | **Infraestrutura + `I3` (Lívia)** | Execute `ip route`, `traceroute`, `dig`, `curl /produtos` e explique `make up` + `provision-zabbix.py`. |
+| **`6:00 – 10:00`** | **Zabbix completo (Lívia)** | Mesma sequência de 4 minutos: `Z1/Z2` Hosts → `Z3` LLD + `wan.rx` → `Z4` ICMP → `Z5` Web 2 passos → `Z6` dependências → `Z7` Mapa → `Z8` Dashboard + Telegram. |
+| **`10:00 – 14:00`** | **Aplicação + Observabilidade (Jean condensado em 4 min)** | `10:00–10:50` Loja `:8088` + `POST 201` filial + `/metrics` + log JSON (`A1–A3`); `10:50–12:00` Targets `10/10 UP` (`macvlan`) + `probe_success=1` + Alerts/Alertmanager (`P1–P3`); `12:00–14:00` passagens rápidas pelos 4 dashboards Grafana (`01 USE`, `02 RED` + salto 1-clique Loki, `03 Negócio`, `04 SLOs/Error Budget`). |
+| **`14:00 – 20:00`** | **Falhas + Arguição** | Idêntico ao plano principal (`14:00–18:00` falhas; `18:00–20:00` arguição individual cruzada). |
+
+### 3.2 Cola de Ensaio Rápido (Ordem Mental e Checkpoints de Relógio)
+- **Ordem mental da Lívia (`0:00 – 7:00`):** `Objetivo → Redes e caminho → Ferramentas → Rotas → Traceroute → DNS → Catálogo → Hosts/Agentes → SNMP/LLD + wan.rx → ICMP → Cenário Web → Triggers/Dependências → Mapa → Dashboard/Telegram → Jean`.
+  - *Checkpoints de relógio:* **`1:30`** já no terminal; **`3:00`** já no Zabbix; **`6:45`** passe a fala para o Jean.
+- **Ordem mental do Jean (`7:00 – 14:00`):** `Loja :8088 → POST 201 na Filial → /metrics + logs JSON → Carga k6 → Targets 10/10 UP (macvlan) → Blackbox probe_success → Alerts + Alertmanager/inibições → Grafana 01 USE → 02 RED + Loki 1-clique → 03 Negócio → 04 SLOs/Error Budget → Falhas`.
+  - *Checkpoints de relógio:* **`8:30`** já no Prometheus (`:9090/targets`); **`10:30`** já no Grafana (`:3000`); **`13:45`** encerre nos SLOs pronto para o professor sortear as falhas.
 
 ---
 
