@@ -6,6 +6,7 @@ FROM alpine:3.20
 RUN apk add --no-cache \
     iproute2 \
     iputils \
+    traceroute \
     curl \
     bind-tools \
     ca-certificates

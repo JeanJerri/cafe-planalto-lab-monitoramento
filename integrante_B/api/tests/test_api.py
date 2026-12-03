@@ -187,6 +187,15 @@ def test_injecao_de_caos_e_rotas_imunes():
         assert ok_resp.status_code == 200
         assert elapsed_ms >= 135.0
 
+        # Testa form-urlencoded (curl -d "latencia_ms=150&taxa_erro=0")
+        form_resp = client.post(
+            "/admin/caos",
+            data={"latencia_ms": "120", "taxa_erro": "0"},
+        )
+        assert form_resp.status_code == 200
+        assert form_resp.json() == {"latencia_ms": 120, "taxa_erro": 0.0, "ativo": True}
+        assert client.post("/admin/caos", data={"latencia_ms": "-5"}).status_code == 422
+
         # Desliga caos via query params e confirma retorno normal
         reset_resp = client.post("/admin/caos?latencia_ms=0&taxa_erro=0")
         assert reset_resp.status_code == 200

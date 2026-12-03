@@ -13,7 +13,7 @@ groups:
           description: "O Prometheus perdeu comunicação com a sonda na filial (job=blackbox_exporter, up == 0). Possível queda da WAN ou do nó sonda."
 
       - alert: AlvoPrometheusFora
-        expr: up{job!="blackbox_exporter"} == 0
+        expr: up{job!~"blackbox_.*"} == 0
         for: 30s
         labels:
           severity: critical

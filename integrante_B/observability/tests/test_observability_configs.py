@@ -327,12 +327,34 @@ def test_makefile_e_scripts_orquestracao_validos():
 def test_fase5_script_caos_e_documentos_finais():
     root_dir = INTEGRANTE_B_DIR.parent
     caos_path = root_dir / "scripts" / "caos.sh"
+    prov_zbx = root_dir / "scripts" / "provision-zabbix.py"
+    zbx_env_ex = root_dir / "integrante_A" / "zabbix" / ".env.example"
     guia_07 = root_dir / "docs" / "estudo" / "07_Ensaios_de_Caos_e_Arguicao.md"
     relatorio = root_dir / "docs" / "Relatorio_Comparativo_Base.md"
 
-    for arquivo in (caos_path, guia_07, relatorio):
+    for arquivo in (caos_path, prov_zbx, zbx_env_ex, guia_07, relatorio):
         assert arquivo.exists(), f"Arquivo ausente: {arquivo}"
         assert b"\r" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+
+    zbx_env_text = _read_text(zbx_env_ex)
+    for var in ("POSTGRES_PASSWORD=", "ZBX_ADMIN_PASSWORD=", "ZBX_TELEGRAM_BOT_TOKEN=", "ZBX_TELEGRAM_CHAT_ID="):
+        assert var in zbx_env_text
+
+    prov_text = _read_text(prov_zbx)
+    for snippet in (
+        "template_net_generic_snmp_custom.yaml",
+        "cafeplanalto-topologia.yaml",
+        "Loja Cafe Planalto",
+        "wan.rx[eth1]",
+        "net.dns[172.20.10.10,loja.cafeplanalto.lab,A,2,1]",
+    ):
+        assert snippet in prov_text
+
+    nginx_tmpl = _read_text(INTEGRANTE_B_DIR / "web" / "templates" / "default.conf.template")
+    assert "metrics" in nginx_tmpl
+
+    rules = _read_text(OBS_DIR / "prometheus" / "rules" / "alerts.yml")
+    assert 'job!~"blackbox_.*"' in rules
 
     caos_text = _read_text(caos_path)
     for snippet in (

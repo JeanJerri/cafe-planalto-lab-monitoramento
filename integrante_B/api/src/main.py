@@ -2,11 +2,14 @@
 
 import asyncio
 from contextlib import asynccontextmanager
+import json
 import logging
 import time
+from urllib.parse import parse_qs
 
-from fastapi import Body, FastAPI, HTTPException, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from starlette.routing import Match
 
 from src.chaos import CHAOS_EXEMPT_PATHS, ChaosState
@@ -259,12 +262,35 @@ def create_app(
         return CaosStatus(**request.app.state.chaos_state.snapshot())
 
     @app.post("/admin/caos", response_model=CaosStatus, summary="Configura injeção de caos")
-    def configurar_caos(
+    async def configurar_caos(
         request: Request,
-        payload: CaosConfig | None = Body(default=None),
         latencia_ms: int | None = Query(default=None, ge=0, le=30000),
         taxa_erro: float | None = Query(default=None, ge=0.0, le=1.0),
     ) -> CaosStatus:
+        payload: CaosConfig | None = None
+        raw_body = (await request.body()).strip()
+        if raw_body:
+            parsed_data: dict[str, object] | None = None
+            try:
+                decoded = json.loads(raw_body.decode("utf-8"))
+                if not isinstance(decoded, dict):
+                    raise HTTPException(status_code=422, detail="Corpo JSON deve ser um objeto")
+                parsed_data = decoded
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                form = parse_qs(raw_body.decode("utf-8", errors="replace"), keep_blank_values=False)
+                if not form:
+                    raise HTTPException(status_code=422, detail="Corpo da requisição inválido")
+                parsed_data = {
+                    k: v[-1]
+                    for k, v in form.items()
+                    if k in ("latencia_ms", "taxa_erro") and v
+                }
+
+            try:
+                payload = CaosConfig.model_validate(parsed_data)
+            except ValidationError as exc:
+                raise HTTPException(status_code=422, detail=exc.errors()) from exc
+
         resolved_latencia = latencia_ms if latencia_ms is not None else (payload.latencia_ms if payload else None)
         resolved_taxa = taxa_erro if taxa_erro is not None else (payload.taxa_erro if payload else None)
 
