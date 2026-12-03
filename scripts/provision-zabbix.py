@@ -169,17 +169,31 @@ def ensure_templates(api: ZabbixAPI) -> dict[str, str]:
         if name not in tmap:
             raise RuntimeError(f"Template obrigatorio nao encontrado no Zabbix: {name}")
 
-    # Ajusta intervalo do LLD SNMP para 2m conforme documentação e ensaios (Z3)
+    # Ajusta intervalo e retencao do LLD SNMP (2m, sem acumular ifIndex antigos de rebuild)
     snmp_lld = api.call(
         "discoveryrule.get",
         {
             "templateids": [tmap["Network Generic Device by SNMP"]],
             "filter": {"key_": ["net.if.discovery"]},
-            "output": ["itemid", "delay"],
+            "output": ["itemid", "delay", "lifetime", "lifetime_type"],
         },
     )
-    if snmp_lld and snmp_lld[0].get("delay") != "2m":
-        api.call("discoveryrule.update", {"itemid": snmp_lld[0]["itemid"], "delay": "2m"})
+    if snmp_lld:
+        lld = snmp_lld[0]
+        if (
+            lld.get("delay") != "2m"
+            or str(lld.get("lifetime_type")) != "2"
+            or str(lld.get("lifetime")) != "0"
+        ):
+            api.call(
+                "discoveryrule.update",
+                {
+                    "itemid": lld["itemid"],
+                    "delay": "2m",
+                    "lifetime_type": 2,
+                    "lifetime": "0",
+                },
+            )
 
     return tmap
 
@@ -642,6 +656,26 @@ def ensure_telegram_and_action(api: ZabbixAPI, bot_token: str, chat_id: str) -> 
                 )
 
 
+def cleanup_stale_lld_items(api: ZabbixAPI, host_ids: list[str]) -> None:
+    """Remove itens LLD desabilitados/orfaos de ifIndex antigos apos recriacao do lab."""
+    items = api.call(
+        "item.get",
+        {
+            "hostids": host_ids,
+            "filter": {"flags": 4, "status": 1},
+            "output": ["itemid"],
+        },
+    )
+    if not items:
+        return
+    ids = [it["itemid"] for it in items]
+    for idx in range(0, len(ids), 50):
+        try:
+            api.call("item.delete", ids[idx : idx + 50])
+        except Exception:
+            pass
+
+
 def trigger_immediate_checks(api: ZabbixAPI, host_ids: list[str]) -> None:
     llds = api.call("discoveryrule.get", {"hostids": host_ids, "output": ["itemid"]})
     items = api.call(
@@ -979,6 +1013,7 @@ def main() -> int:
 
     ensure_map_and_dashboard(api, all_hosts)
     ensure_telegram_and_action(api, bot_token, chat_id)
+    cleanup_stale_lld_items(api, [r_matriz_id, r_filial_id])
     trigger_immediate_checks(api, all_hosts)
 
     print("OK: Zabbix provisionado com sucesso (8 hosts, templates, LLD 2m, web check 2 passos, dependencias, mapa Z7 e dashboard Z8).")

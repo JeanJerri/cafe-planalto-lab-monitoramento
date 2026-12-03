@@ -38,6 +38,10 @@ log "1. Liberando portas locais e conciliando macvlan zabbix-gerencia"
 (cd integrante_B && docker compose -f docker-compose.integracao.yml down >/dev/null 2>&1) || true
 
 log "2. Subindo infraestrutura, loja, CoreDNS e pilha Zabbix (Parte A)"
+if [ -d "$ROOT_DIR/integrante_A/app/data/postgres" ]; then
+    # Garante UID:GID 70:70 (usuario postgres no Alpine) caso sincronizacoes locais tenham alterado o dono
+    chown -R 70:70 "$ROOT_DIR/integrante_A/app/data/postgres"
+fi
 NEED_BOOTSTRAP=0
 for IMG in \
     cafeplanalto/netlab:1.1 \
