@@ -685,6 +685,16 @@ def ensure_telegram_and_action(api: ZabbixAPI, bot_token: str, chat_id: str) -> 
 
     admin_id = admins[0]["userid"]
 
+    # Horario local da Bahia nas notificacoes
+    api.call(
+        "user.update",
+        {
+            "userid": admin_id,
+            "timezone": "America/Bahia",
+        },
+    )
+    print("OK: Fuso horario Telegram: America/Bahia.")
+
     conditions = [
         {
             "conditiontype": 0,
@@ -713,8 +723,10 @@ def ensure_telegram_and_action(api: ZabbixAPI, bot_token: str, chat_id: str) -> 
                 "esc_step_to": 1,
                 "opmessage_usr": [{"userid": admin_id}],
                 "opmessage": {
-                    "default_msg": 1,
+                    "default_msg": 0,
                     "mediatypeid": mt["mediatypeid"],
+                    "subject": '🔴 CAFÉ PLANALTO | INCIDENTE\n',
+                    "message": '{EVENT.NAME}\n\nEquipamento: {HOST.NAME}\nEndereço IP: {HOST.IP}\nSeveridade: {EVENT.NSEVERITY}/5\n\n━━━━━━━━━━━━━━━━\nInício: {EVENT.DATE} às {EVENT.TIME}\nFuso: Bahia (UTC-3)\n\nEvento #{EVENT.ID} · Zabbix',
                 },
             }
         ],
@@ -723,8 +735,10 @@ def ensure_telegram_and_action(api: ZabbixAPI, bot_token: str, chat_id: str) -> 
                 "operationtype": 0,
                 "opmessage_usr": [{"userid": admin_id}],
                 "opmessage": {
-                    "default_msg": 1,
+                    "default_msg": 0,
                     "mediatypeid": mt["mediatypeid"],
+                    "subject": '🟢 CAFÉ PLANALTO | RESOLVIDO\n',
+                    "message": '{EVENT.NAME}\n\nEquipamento: {HOST.NAME}\nEstado: incidente encerrado\nDuração: {EVENT.DURATION}\n\n━━━━━━━━━━━━━━━━\nRecuperação: {EVENT.RECOVERY.DATE} às {EVENT.RECOVERY.TIME}\nFuso: Bahia (UTC-3)\n\nEvento #{EVENT.ID} · Zabbix',
                 },
             }
         ],
