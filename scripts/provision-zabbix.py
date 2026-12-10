@@ -649,49 +649,127 @@ def ensure_telegram_and_action(api: ZabbixAPI, bot_token: str, chat_id: str) -> 
             )
             api.call("user.update", {"userid": admin["userid"], "medias": medias})
 
-    # Garante action de notificacao para Zabbix administrators
-    action_name = "Notificar Alertas Cafe Planalto"
+    # Provisionamento idempotente da Action Telegram
+    action_name = "Cafe Planalto - Alertas Telegram"
+    legacy_name = "Notificar Alertas Cafe Planalto"
+
+    group_names = [
+        "Cafe Planalto/Roteadores",
+        "Cafe Planalto/Servidores",
+        "Cafe Planalto/Filial",
+    ]
+
+    groups = api.call(
+        "hostgroup.get",
+        {
+            "filter": {"name": group_names},
+            "output": ["groupid", "name"],
+        },
+    )
+
+    group_ids = {g["name"]: g["groupid"] for g in groups}
+
+    if not all(name in group_ids for name in group_names):
+        raise RuntimeError("Grupos Cafe Planalto incompletos.")
+
+    admins = api.call(
+        "user.get",
+        {
+            "filter": {"username": ["Admin"]},
+            "output": ["userid"],
+        },
+    )
+
+    if not admins:
+        raise RuntimeError("Usuario Admin nao encontrado.")
+
+    admin_id = admins[0]["userid"]
+
+    conditions = [
+        {
+            "conditiontype": 0,
+            "operator": 0,
+            "value": group_ids[name],
+        }
+        for name in group_names
+    ]
+
+    conditions.append(
+        {"conditiontype": 4, "operator": 5, "value": "3"}
+    )
+
+    payload = {
+        "name": action_name,
+        "status": 0,
+        "esc_period": "1m",
+        "filter": {
+            "evaltype": 0,
+            "conditions": conditions,
+        },
+        "operations": [
+            {
+                "operationtype": 0,
+                "esc_step_from": 1,
+                "esc_step_to": 1,
+                "opmessage_usr": [{"userid": admin_id}],
+                "opmessage": {
+                    "default_msg": 1,
+                    "mediatypeid": mt["mediatypeid"],
+                },
+            }
+        ],
+        "recovery_operations": [
+            {
+                "operationtype": 0,
+                "opmessage_usr": [{"userid": admin_id}],
+                "opmessage": {
+                    "default_msg": 1,
+                    "mediatypeid": mt["mediatypeid"],
+                },
+            }
+        ],
+    }
+
     actions = api.call(
         "action.get",
-        {"filter": {"name": [action_name], "eventsource": 0}, "output": ["actionid"]},
+        {
+            "filter": {
+                "name": [action_name, legacy_name],
+                "eventsource": 0,
+            },
+            "output": ["actionid", "name", "status"],
+        },
     )
-    if not actions:
-        # Nao duplica se ja existir alguma trigger action habilitada manualmente
-        any_actions = api.call("action.get", {"filter": {"eventsource": 0}, "output": ["actionid", "name", "status"]})
-        any_enabled = [a for a in any_actions if str(a.get("status")) == "0"]
-        if not any_enabled:
-            usrgrps = api.call("usergroup.get", {"filter": {"name": ["Zabbix administrators"]}, "output": ["usrgrpid"]})
-            if usrgrps:
+
+    existing = next(
+        (a for a in actions if a["name"] == action_name),
+        None,
+    )
+
+    if existing is None and actions:
+        existing = actions[0]
+
+    if existing:
+        payload["actionid"] = existing["actionid"]
+        api.call("action.update", payload)
+        print("OK: Action Telegram atualizada.")
+    else:
+        payload["eventsource"] = 0
+        api.call("action.create", payload)
+        print("OK: Action Telegram criada.")
+
+    if existing:
+        for action in actions:
+            if action["actionid"] != existing["actionid"]:
                 api.call(
-                    "action.create",
+                    "action.update",
                     {
-                        "name": action_name,
-                        "eventsource": 0,
-                        "status": 0,
-                        "esc_period": "1m",
-                        "filter": {
-                            "evaltype": 0,
-                            "conditions": [
-                                {"conditiontype": 4, "operator": 5, "value": "3"},  # Trigger severity >= Average
-                            ],
-                        },
-                        "operations": [
-                            {
-                                "operationtype": 0,
-                                "esc_step_from": 1,
-                                "esc_step_to": 1,
-                                "opmessage_grp": [{"usrgrpid": usrgrps[0]["usrgrpid"]}],
-                                "opmessage": {"default_msg": 1, "mediatypeid": "0"},
-                            }
-                        ],
-                        "recovery_operations": [
-                            {
-                                "operationtype": 11,
-                                "opmessage": {"default_msg": 1},
-                            }
-                        ],
+                        "actionid": action["actionid"],
+                        "status": 1,
                     },
                 )
+
+    print("OK: Telegram configurado para os tres grupos Cafe Planalto.")
 
 
 def cleanup_stale_lld_items(api: ZabbixAPI, host_ids: list[str]) -> None:
@@ -803,7 +881,7 @@ def main() -> int:
         template_ids=[tmap["Network Generic Device by SNMP"]],
         macros=snmp_macros_base
         + [
-            {"macro": '{$IFCONTROL:"eth1"}', "value": "1"},
+            {"macro": '{$IFCONTROL:"eth1"}', "value": "0"},
             {"macro": '{$IFCONTROL:"eth2"}', "value": "1"},
             {"macro": '{$IFCONTROL:"eth3"}', "value": "1"},
         ],
@@ -826,7 +904,7 @@ def main() -> int:
         template_ids=[tmap["Network Generic Device by SNMP"]],
         macros=snmp_macros_base
         + [
-            {"macro": '{$IFCONTROL:"eth1"}', "value": "1"},
+            {"macro": '{$IFCONTROL:"eth1"}', "value": "0"},
             {"macro": '{$IFCONTROL:"eth2"}', "value": "1"},
         ],
     )

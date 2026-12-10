@@ -14,6 +14,8 @@ if [ "${1:-}" = "--stop-only" ]; then
     STOP_ONLY=1
 fi
 
+bash scripts/acesso-local.sh down
+
 echo "=== Encerrando pilha de observabilidade Parte B (preservando volumes) ==="
 (cd integrante_B && docker compose -f docker-compose.integracao.yml down) || true
 

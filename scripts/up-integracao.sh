@@ -29,6 +29,8 @@ log() {
     printf '\n=== %s ===\n' "$1"
 }
 
+bash scripts/acesso-local.sh down
+
 log "1. Liberando portas locais e conciliando macvlan zabbix-gerencia"
 # Derruba eventual stack local de desenvolvimento para liberar portas (:8088, :9090, :9093, :3000, :3100, :8085)
 (cd integrante_B && docker compose -f docker-compose.yml down >/dev/null 2>&1) || true
@@ -166,6 +168,8 @@ for C in \
         fi
     fi
 done
+
+bash scripts/acesso-local.sh up
 
 log "5. Executando auditoria ponta a ponta e verificacao anti-eth0"
 bash scripts/verify-integracao.sh --wait
