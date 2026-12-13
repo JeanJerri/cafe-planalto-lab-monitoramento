@@ -339,11 +339,31 @@ def test_fase5_script_caos_e_documentos_finais():
     roteiro = root_dir / "docs" / "Roteiro_Apresentacao_e_Evidencias.md"
     guia = root_dir / "docs" / "Guia_Execucao_e_Testes.md"
     anexo_pdf = root_dir / "docs" / "Anexo - Atualizacao do barema.pdf"
+    estudo_dir = root_dir / "docs" / "estudo"
+    estudo_arquivos = [
+        estudo_dir / "README.md",
+        estudo_dir / "00_Visao_Geral_e_Contratos.md",
+        estudo_dir / "07_Teoria_das_Tarefas_do_Novo_Barema.md",
+        estudo_dir / "integrante_A" / "01_Redes_Topologia_e_Roteamento.md",
+        estudo_dir / "integrante_A" / "02_DNS_SNMP_e_Zabbix_Base.md",
+        estudo_dir / "integrante_A" / "03_Integracao_Macvlan_Agents_Proxy_e_Recuperacao.md",
+        estudo_dir / "integrante_B" / "01_Aplicacao_3_Camadas_Nginx_API_DB.md",
+        estudo_dir / "integrante_B" / "02_Gerador_de_Carga_k6.md",
+        estudo_dir / "integrante_B" / "03_Exporters_Blackbox_Prometheus_Alertmanager.md",
+        estudo_dir / "integrante_B" / "04_Loki_Logs_JSON_e_Correlacao.md",
+        estudo_dir / "integrante_B" / "05_Grafana_USE_RED_Negocio_e_SLOs.md",
+        estudo_dir / "integrante_B" / "06_Integracao_Unificada_Fase4.md",
+    ]
 
     assert anexo_pdf.exists(), f"Arquivo ausente: {anexo_pdf}"
-    for arquivo in (caos_path, prov_zbx, zbx_env_ex, roteiro, guia):
+    for arquivo in (caos_path, prov_zbx, zbx_env_ex, roteiro, guia, *estudo_arquivos):
         assert arquivo.exists(), f"Arquivo ausente: {arquivo}"
         assert b"\r" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+
+    for doc in estudo_arquivos:
+        conteudo = _read_text(doc)
+        for morto in ("cafeplanalto-dev-", "prometheus.local.yml", "topology.yml"):
+            assert morto not in conteudo, f"Referencia legada '{morto}' encontrada em {doc}"
 
     zbx_env_text = _read_text(zbx_env_ex)
     for var in ("POSTGRES_PASSWORD=", "ZBX_ADMIN_PASSWORD=", "ZBX_TELEGRAM_BOT_TOKEN=", "ZBX_TELEGRAM_CHAT_ID="):

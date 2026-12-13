@@ -73,5 +73,6 @@ Antes de iniciar no Ubuntu (WSL2 ou Linux nativo), configure os arquivos de ambi
 - **Anexo Oficial — Novo Barema e Vídeo (10 min, 5 tarefas + bônus):** [`docs/Anexo - Atualizacao do barema.pdf`](docs/Anexo%20-%20Atualizacao%20do%20barema.pdf)
 - **Roteiro de Gravação (Vídeo até 10 min, 5 tarefas + Bônus):** [`docs/Roteiro_Apresentacao_e_Evidencias.md`](docs/Roteiro_Apresentacao_e_Evidencias.md) (roteiros individuais: [`Lívia`](docs/Roteiro_Apresentacao_Livia_Cafe_Planalto.md) e [`Jean`](docs/Roteiro_Apresentacao_Jean_Cafe_Planalto.md))
 - **Manual Operacional Completo (pré-requisitos, `make up` e ensaios `t2..t5`/`bonus`):** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
+- **Trilha Teórica do Novo Escopo (`00`, `A1–A3`, `B1–B6`, `07`):** [`docs/estudo/README.md`](docs/estudo/README.md) (e síntese teórica das tarefas em [`07_Teoria_das_Tarefas_do_Novo_Barema.md`](docs/estudo/07_Teoria_das_Tarefas_do_Novo_Barema.md))
 - **Relatório Comparativo (PDF):** [`docs/Relatório - Café Planalto (Lívia e Jean).pdf`](docs/Relatório%20-%20Café%20Planalto%20(Lívia%20e%20Jean).pdf)
 - **Detalhes por Integrante:** [`integrante_A/README.md`](integrante_A/README.md) e [`integrante_B/README.md`](integrante_B/README.md)

@@ -1,6 +1,6 @@
 # Guia Passo a Passo — Execução e Ensaios (Novo Barema)
 
-Manual operacional enxuto do ambiente integrado **Café Planalto** para Ubuntu (WSL2 ou Linux nativo), alinhado ao [`Anexo - Atualizacao do barema.pdf`](Anexo%20-%20Atualizacao%20do%20barema.pdf) (**5 tarefas + bônus** em vídeo de até 10 min). Para o roteiro cronometrado de gravação, veja [`Roteiro_Apresentacao_e_Evidencias.md`](Roteiro_Apresentacao_e_Evidencias.md).
+Manual operacional enxuto do ambiente integrado **Café Planalto** para Ubuntu (WSL2 ou Linux nativo), alinhado ao [`Anexo - Atualizacao do barema.pdf`](Anexo%20-%20Atualizacao%20do%20barema.pdf) (**5 tarefas + bônus** em vídeo de até 10 min). Para o roteiro cronometrado de gravação, veja [`Roteiro_Apresentacao_e_Evidencias.md`](Roteiro_Apresentacao_e_Evidencias.md); para a base teórica de cada módulo, consulte [`docs/estudo/README.md`](estudo/README.md).
 
 ---
 
