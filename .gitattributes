@@ -10,6 +10,11 @@
 Dockerfile* text eol=lf
 Corefile* text eol=lf
 *.env.example text eol=lf
+*.tmpl text eol=lf
+*.template text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.sql text eol=lf
 Makefile text eol=lf
 *.pdf binary
 *.zip binary

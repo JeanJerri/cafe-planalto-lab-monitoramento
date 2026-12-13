@@ -73,7 +73,7 @@ sudo docker exec clab-cafeplanalto-cliente-carga traceroute -n -m 5 -w 1 -q 1 17
 sudo docker stop clab-cafeplanalto-r-filial
 
 # 2. Após mostrar problema único + mapa vermelho + Telegram no celular, religar:
-sudo bash scripts/caos.sh restore r-filial
+sudo bash scripts/caos.sh restore t2
 # (Ou pelos comandos diretos: sudo docker start clab-cafeplanalto-r-filial && printf 's\n' | sudo bash integrante_A/start-lab.sh)
 
 # 3. Conferir que as rotas estáticas voltaram em r-filial:
@@ -117,7 +117,7 @@ sudo docker stop clab-cafeplanalto-db
 curl -i http://127.0.0.1:8088/health   # Mostra HTTP 503
 
 # 2. Após mostrar trigger do PostgreSQL no Zabbix e logs no Loki, religar o banco:
-sudo bash scripts/caos.sh restore 4
+sudo bash scripts/caos.sh restore t4
 # (Ou: sudo docker start clab-cafeplanalto-db && printf 's\n' | sudo bash integrante_A/start-lab.sh)
 
 # 3. Confirmar recuperação da interface eth1/rede e do /health:
@@ -127,7 +127,7 @@ curl -i http://127.0.0.1:8088/health   # Volta a HTTP 200
 - **O que mostrar:**
   - No Zabbix (*Monitoring → Problems*), dispara **`PostgreSQL: Banco de dados indisponivel (porta TCP 5432)`** no host `db`.
   - No Grafana (`02 - RED` painel de erros Loki ou *Explore*), aparecem logs JSON de falha de acesso/conexão ao PostgreSQL com `status: 503`.
-  - Após `caos.sh restore 4`, a interface `eth1` (`172.20.10.22/24`) está ativa e `/health` volta a **`HTTP/1.1 200 OK`** (`{"status":"ok","database":"postgres"}`) sem reiniciar a API.
+  - Após `caos.sh restore t4`, a interface `eth1` (`172.20.10.22/24`) está ativa e `/health` volta a **`HTTP/1.1 200 OK`** (`{"status":"ok","database":"postgres"}`) sem reiniciar a API.
 
 ---
 
@@ -164,7 +164,7 @@ sudo docker exec clab-cafeplanalto-cliente-carga curl -sS --max-time 5 http://lo
 sudo docker exec clab-cafeplanalto-cliente-carga curl -sS --max-time 5 -H 'Host: loja.cafeplanalto.lab' http://172.20.10.20/health
 
 # 3. Após mostrar probe_success{job="blackbox_dns"} == 0 no Prometheus (:9090/graph), religar o DNS:
-sudo bash scripts/caos.sh restore 7
+sudo bash scripts/caos.sh restore bonus
 # (Ou: sudo docker start clab-cafeplanalto-dns && printf 's\n' | sudo bash integrante_A/start-lab.sh)
 
 # 4. Confirmar interface eth1 do dns, resolução e recuperação da sonda:

@@ -12,7 +12,7 @@ Use este roteiro em conjunto com o roteiro cronometrado principal em [`Roteiro_A
 | **0:30 – 2:00** | Na **Tarefa 1**, após `make down && make up`, executar e narrar o `POST /pedidos` na filial (`201 Created`). |
 | **2:00 – 3:30** | Na **Tarefa 2**, acompanhar em silêncio enquanto Lívia conduz Zabbix (queda/recuperação de `r-filial`). |
 | **3:30 – 5:00** | Conduzir a **Tarefa 3** inteira (erros 500 via `/admin/caos`, painel RED, disparo/resolução de `TaxaDeErros5xxAlta` e salto 1-clique no Loki). |
-| **5:00 – 6:30** | Na **Tarefa 4**, mostrar `/health` `200` -> `503` após `docker stop clab-cafeplanalto-db`, mostrar os logs de erro PG no Loki e comprovar `/health` voltando a `200` após `restore 4`. |
+| **5:00 – 6:30** | Na **Tarefa 4**, mostrar `/health` `200` -> `503` após `docker stop clab-cafeplanalto-db`, mostrar os logs de erro PG no Loki e comprovar `/health` voltando a `200` após `restore t4`. |
 | **6:30 – 8:15** | Na **Tarefa 5**, mostrar no Grafana (`02 - RED`) o painel **`Duration (Filial via WAN) — Latencia p95 da Loja nas Sondas HTTP (ms)`** subindo para `~900–1900 ms` (contrastando com `Duration (Matriz)` estável) e normalizando após remover `netem`. |
 | **8:15 – 9:45** | Conduzir o **Bônus** (parar `clab-cafeplanalto-dns`, provar falha por nome vs. sucesso por IP, mostrar `probe_success{job="blackbox_dns"}` caindo para `0` e voltando a `1`). |
 
@@ -70,7 +70,7 @@ curl -i http://127.0.0.1:8088/health
 2. Após a Lívia mostrar a trigger do PostgreSQL no Zabbix, mostre no Grafana/Loki os logs JSON de erro de conexão ao banco (`status: 503`).
 3. Religue o banco (restaurando interface/rotas/Agent2) e confirme `eth1` e `/health` voltando a `200`:
 ```bash
-sudo bash scripts/caos.sh restore 4
+sudo bash scripts/caos.sh restore t4
 sudo docker exec clab-cafeplanalto-db ip -br addr show dev eth1
 curl -i http://127.0.0.1:8088/health
 ```
@@ -92,7 +92,7 @@ sudo docker exec clab-cafeplanalto-cliente-carga curl -sS --max-time 5 -H 'Host:
 1. Mostre no Prometheus (`:9090/graph`) que `probe_success{job="blackbox_dns"}` caiu de `1` para `0`.
 2. Religue o DNS, confirme `eth1` e a recuperação:
 ```bash
-sudo bash scripts/caos.sh restore 7
+sudo bash scripts/caos.sh restore bonus
 sudo docker exec clab-cafeplanalto-dns ip -br addr show dev eth1
 sudo docker exec clab-cafeplanalto-cliente-carga curl -sS --max-time 5 http://loja.cafeplanalto.lab/health
 ```

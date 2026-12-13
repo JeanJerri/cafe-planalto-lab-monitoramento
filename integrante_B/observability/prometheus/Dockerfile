@@ -14,7 +14,7 @@ COPY --from=prombin /bin/promtool /bin/promtool
 COPY --from=prombin /usr/share/prometheus/console_libraries /usr/share/prometheus/console_libraries
 COPY --from=prombin /usr/share/prometheus/consoles /usr/share/prometheus/consoles
 
-COPY prometheus.local.yml /etc/prometheus/prometheus.yml
+COPY prometheus.clab.yml /etc/prometheus/prometheus.yml
 COPY rules/alerts.yml /etc/prometheus/rules/alerts.yml
 
 EXPOSE 9090

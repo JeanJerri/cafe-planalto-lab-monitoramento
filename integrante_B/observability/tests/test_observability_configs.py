@@ -28,13 +28,11 @@ def _read_text(path: Path) -> str:
 def test_arquivos_observabilidade_sem_crlf():
     arquivos = [
         OBS_DIR / "blackbox" / "blackbox.yml",
-        OBS_DIR / "prometheus" / "prometheus.local.yml",
         OBS_DIR / "prometheus" / "prometheus.clab.yml",
         OBS_DIR / "prometheus" / "rules" / "alerts.yml",
         OBS_DIR / "alertmanager" / "alertmanager.yml.tmpl",
         OBS_DIR / "alertmanager" / "entrypoint.sh",
-        OBS_DIR / "dns-dev" / "Corefile",
-        INTEGRANTE_B_DIR / "docker-compose.yml",
+        INTEGRANTE_B_DIR / "docker-compose.integracao.yml",
     ]
     for arquivo in arquivos:
         raw = arquivo.read_bytes()
@@ -52,14 +50,14 @@ def test_blackbox_possui_modulos_http_dns_icmp():
     assert "prober: icmp" in conteudo
 
 
-def test_prometheus_local_e_clab_possuem_todos_os_jobs_e_regra_de_ouro():
-    local_cfg = _read_text(OBS_DIR / "prometheus" / "prometheus.local.yml")
+def test_prometheus_clab_possui_todos_os_jobs_e_regra_de_ouro():
     clab_cfg = _read_text(OBS_DIR / "prometheus" / "prometheus.clab.yml")
+    prom_dockerfile = _read_text(OBS_DIR / "prometheus" / "Dockerfile")
 
-    for cfg in (local_cfg, clab_cfg):
-        assert "/etc/prometheus/rules/alerts.yml" in cfg
-        for job in REQUIRED_JOBS:
-            assert f'job_name: "{job}"' in cfg, f"Job {job} ausente"
+    assert "COPY prometheus.clab.yml /etc/prometheus/prometheus.yml" in prom_dockerfile
+    assert "/etc/prometheus/rules/alerts.yml" in clab_cfg
+    for job in REQUIRED_JOBS:
+        assert f'job_name: "{job}"' in clab_cfg, f"Job {job} ausente"
 
     # Regra de Ouro: Containerlab jamais pode coletar pela rede fora de banda eth0 (172.30.0.0/24)
     clab_sem_comentarios = "\n".join(
@@ -316,6 +314,8 @@ def test_makefile_e_scripts_orquestracao_validos():
     makefile = _read_text(root_dir / "Makefile")
     for target in ("up:", "verify:", "stop:", "down:", "caos-status:", "caos-restore:", "test:"):
         assert target in makefile
+    assert "local-up:" not in makefile
+    assert "local-down:" not in makefile
     assert "\n\t" in makefile, "Makefile deve usar TAB real nas receitas"
 
     down_sh = _read_text(root_dir / "scripts" / "down-integracao.sh")
@@ -336,10 +336,12 @@ def test_fase5_script_caos_e_documentos_finais():
     caos_path = root_dir / "scripts" / "caos.sh"
     prov_zbx = root_dir / "scripts" / "provision-zabbix.py"
     zbx_env_ex = root_dir / "integrante_A" / "zabbix" / ".env.example"
-    guia_07 = root_dir / "docs" / "estudo" / "07_Ensaios_de_Caos_e_Arguicao.md"
-    relatorio = root_dir / "docs" / "Relatorio_Comparativo_Base.md"
+    roteiro = root_dir / "docs" / "Roteiro_Apresentacao_e_Evidencias.md"
+    guia = root_dir / "docs" / "Guia_Execucao_e_Testes.md"
+    anexo_pdf = root_dir / "docs" / "Anexo - Atualizacao do barema.pdf"
 
-    for arquivo in (caos_path, prov_zbx, zbx_env_ex, guia_07, relatorio):
+    assert anexo_pdf.exists(), f"Arquivo ausente: {anexo_pdf}"
+    for arquivo in (caos_path, prov_zbx, zbx_env_ex, roteiro, guia):
         assert arquivo.exists(), f"Arquivo ausente: {arquivo}"
         assert b"\r" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
 
@@ -372,8 +374,7 @@ def test_fase5_script_caos_e_documentos_finais():
         "inject_fault",
         "restore_fault",
         "show_status",
-        "ip link set eth1 down",
-        "ip route del 172.20.20.0/24",
+        "clab-cafeplanalto-r-filial",
         "netem delay 300ms loss 5%",
         "clab-cafeplanalto-db",
         "/admin/caos",

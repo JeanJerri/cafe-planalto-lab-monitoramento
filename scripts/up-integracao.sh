@@ -31,10 +31,7 @@ log() {
 
 bash scripts/acesso-local.sh down
 
-log "1. Liberando portas locais e conciliando macvlan zabbix-gerencia"
-# Derruba eventual stack local de desenvolvimento para liberar portas (:8088, :9090, :9093, :3000, :3100, :8085)
-(cd integrante_B && docker compose -f docker-compose.yml down >/dev/null 2>&1) || true
-
+log "1. Conciliando macvlan zabbix-gerencia"
 # Remove temporariamente os conteineres da Parte B (preservando volumes!) para que o start-lab.sh
 # da Integrante A nao encontre membros extras na rede macvlan zabbix-gerencia ao reconciliar bridges apos reboot.
 (cd integrante_B && docker compose -f docker-compose.integracao.yml down >/dev/null 2>&1) || true

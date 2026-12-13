@@ -37,7 +37,7 @@ Conectada fisicamente à bridge `sw-gerencia` via rede **`macvlan` (`zabbix-gere
   - Filtro LLD anti-`eth0` (`^eth[1-9][0-9]*$`).
   - Descoberta a cada 2 minutos (`120s`), alertas controlados por macros contextuais e coleta dinâmica de interface (`wan.rx[eth1]`, `wan.tx[eth1]`, `lan.status[eth2/eth3]`).
 - **Mapa de Topologia (`zabbix/maps/cafeplanalto-topologia.yaml`):** mapa completo com status de enlaces WAN/LAN em tempo real (`linktriggers` e valores de RX/TX/perda/latência).
-- **Recuperação automática e evidências:** [`start-lab.sh`](start-lab.sh) + [`RECUPERACAO.md`](RECUPERACAO.md) e evidências de ensaios Z7/Z8/I3 em [`evidencias/`](evidencias/).
+- **Recuperação automática (`start-lab.sh`):** reconciliação de bridges, enlaces, IPs/rotas, `DOCKER-USER`, `snmpd`, `zabbix_agent2`, `macvlan` e pilha Zabbix preservando o volume do PostgreSQL.
 
 ---
 
@@ -56,5 +56,3 @@ sudo bash bootstrap-integracao.sh
 cd ~/Projeto_Final/integrante_A
 sudo bash start-lab.sh
 ```
-
-> **Topologia isolada (checkpoint inicial sem loja/agentes):** ainda preservada em [`infra/topology.yml`](infra/topology.yml) e [`dns/Corefile`](dns/Corefile).

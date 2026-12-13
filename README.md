@@ -48,8 +48,7 @@ Antes de iniciar no Ubuntu (WSL2 ou Linux nativo), configure os arquivos de ambi
 | `make verify` | Confere 23 contêineres ativos, ausência de `172.30.0.x`, `traceroute`/`dig` da Filial, `10/10` jobs `UP` (`13` alvos) no Prometheus, Blackbox, Loki, 4 dashboards Grafana e Zabbix Z1–Z8 |
 | `make stop` | Pausa pilhas Zabbix/Observabilidade e nós Containerlab (preserva todos os volumes) |
 | `make down` | Encerra encaminhamentos locais (`acesso-local.sh down`) e desmonta Zabbix/Observabilidade e enlaces Containerlab (`--cleanup`), **sem apagar volumes (`-v` proibido)** |
-| `make caos-status` / `make caos-restore` | Mostra o status das falhas (`1..7` e `r-filial`) e restaura todas as falhas (`scripts/caos.sh inject <1..7|r-filial>` para testar) |
-| `make local-up` / `make local-down` | Sobe/derruba apenas a stack de desenvolvimento local da Parte B (`integrante_B/docker-compose.yml`) |
+| `make caos-status` / `make caos-restore` | Mostra o status das falhas do novo barema (`t2..t5` e `bonus`) e restaura todas (`scripts/caos.sh inject <t2\|t3\|t4\|t5\|bonus>` para testar) |
 | `make test` | Roda os testes automatizados `pytest` (API + Observabilidade) |
 
 ---
@@ -69,12 +68,10 @@ Antes de iniciar no Ubuntu (WSL2 ou Linux nativo), configure os arquivos de ambi
 
 ---
 
-## 4. Documentação e Estudos
+## 4. Documentação
 
 - **Anexo Oficial — Novo Barema e Vídeo (10 min, 5 tarefas + bônus):** [`docs/Anexo - Atualizacao do barema.pdf`](docs/Anexo%20-%20Atualizacao%20do%20barema.pdf)
 - **Roteiro de Gravação (Vídeo até 10 min, 5 tarefas + Bônus):** [`docs/Roteiro_Apresentacao_e_Evidencias.md`](docs/Roteiro_Apresentacao_e_Evidencias.md) (roteiros individuais: [`Lívia`](docs/Roteiro_Apresentacao_Livia_Cafe_Planalto.md) e [`Jean`](docs/Roteiro_Apresentacao_Jean_Cafe_Planalto.md))
-- **Manual Operacional Completo (com ensaio das falhas e `acesso-local.sh`):** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
-- **Trilha de Estudos Completa (`00`, `A1–A3`, `B1–B6`, `07`):** [`docs/estudo/README.md`](docs/estudo/README.md)
-- **Roteiro das 7 Falhas Ao Vivo e Arguição:** [`docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md`](docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md)
-- **Base Estruturada para o Relatório Comparativo (PDF):** [`docs/Relatorio_Comparativo_Base.md`](docs/Relatorio_Comparativo_Base.md)
-- **Detalhes da Parte A (`A_v3`):** [`integrante_A/README.md`](integrante_A/README.md) e [`integrante_A/RECUPERACAO.md`](integrante_A/RECUPERACAO.md)
+- **Manual Operacional Completo (pré-requisitos, `make up` e ensaios `t2..t5`/`bonus`):** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
+- **Relatório Comparativo (PDF):** [`docs/Relatório - Café Planalto (Lívia e Jean).pdf`](docs/Relatório%20-%20Café%20Planalto%20(Lívia%20e%20Jean).pdf)
+- **Detalhes por Integrante:** [`integrante_A/README.md`](integrante_A/README.md) e [`integrante_B/README.md`](integrante_B/README.md)

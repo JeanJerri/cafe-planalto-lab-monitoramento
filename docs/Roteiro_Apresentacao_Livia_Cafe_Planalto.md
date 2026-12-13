@@ -51,7 +51,7 @@ sudo docker stop clab-cafeplanalto-r-filial
 2. Mostre no Zabbix: apenas **um único problema raiz** (`WAN: Enlace ou comunicacao com a Filial indisponivel` em `r-filial`, sem cascata nos hosts da filial), o mapa **`Cafe Planalto - Topologia de Rede`** mudando para vermelho e a notificação Telegram no celular.
 3. Religue o roteador, confira as rotas estáticas e mostre a recuperação:
 ```bash
-sudo bash scripts/caos.sh restore r-filial
+sudo bash scripts/caos.sh restore t2
 sudo docker exec clab-cafeplanalto-r-filial ip route
 ```
 **Fala sugerida:** *"Com as telas de Problemas e do Mapa abertas, derrubo o r-filial. Graças às dependências entre triggers e à supressão de interface redundante, aparece um único problema no Zabbix sem cascata, o mapa muda de cor e a notificação chega no Telegram no horário da Bahia. Ao religar o roteador, ip route confirma que as rotas estáticas para 172.20.10.0/24 e 172.20.99.0/24 voltaram e o Zabbix envia o alerta de recuperação."*
