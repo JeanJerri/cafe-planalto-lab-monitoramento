@@ -232,13 +232,19 @@ def test_grafana_dashboards_json_validos_e_requisitos_barema():
 
     # P4 (USE)
     use_raw = json.dumps(parsed["01_infraestrutura_use.json"])
-    for expr in ("node_cpu_seconds_total", "container_cpu_usage_seconds_total", "probe_success"):
+    for expr in (
+        "node_cpu_seconds_total",
+        "container_cpu_usage_seconds_total",
+        "probe_success",
+        "quantile_over_time(0.95, probe_duration_seconds",
+    ):
         assert expr in use_raw
 
-    # P4 (RED) + O2 (Correlação 1-clique para Loki + painel de logs)
+    # P4 (RED) + O2 (Correlação 1-clique para Loki + painel de logs + p95 WAN Blackbox)
     red_raw = json.dumps(parsed["02_aplicacao_red_e_logs.json"])
     assert "http_requests_total" in red_raw
     assert "histogram_quantile(0.95" in red_raw
+    assert "quantile_over_time(0.95, probe_duration_seconds" in red_raw
     assert "/explore?" in red_raw
     assert "${__from}" in red_raw
     assert "${__to}" in red_raw
@@ -269,6 +275,7 @@ def test_arquivos_fase4_integracao_sem_crlf():
         root_dir / "scripts" / "up-integracao.sh",
         root_dir / "scripts" / "down-integracao.sh",
         root_dir / "scripts" / "verify-integracao.sh",
+        root_dir / "scripts" / "acesso-local.sh",
     ]
     for arquivo in arquivos:
         raw = arquivo.read_bytes()
@@ -347,8 +354,12 @@ def test_fase5_script_caos_e_documentos_finais():
         "Loja Cafe Planalto",
         "wan.rx[eth1]",
         "net.dns[172.20.10.10,loja.cafeplanalto.lab,A,2,1]",
+        "net.tcp.service[tcp,172.20.10.22,5432]",
     ):
         assert snippet in prov_text
+
+    up_sh = _read_text(root_dir / "scripts" / "up-integracao.sh")
+    assert "acesso-local.sh" in up_sh
 
     nginx_tmpl = _read_text(INTEGRANTE_B_DIR / "web" / "templates" / "default.conf.template")
     assert "metrics" in nginx_tmpl

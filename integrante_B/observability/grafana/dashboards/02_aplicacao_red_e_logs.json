@@ -4,8 +4,8 @@
   "tags": ["cafeplanalto", "red", "api", "loki"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 2,
-  "refresh": "10s",
+  "version": 3,
+  "refresh": "5s",
   "editable": true,
   "time": { "from": "now-15m", "to": "now" },
   "panels": [
@@ -37,7 +37,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[1m])) / clamp_min(sum(rate(http_requests_total[1m])), 0.001)) * 100",
+          "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[30s])) / clamp_min(sum(rate(http_requests_total[30s])), 0.001)) * 100",
           "legendFormat": "% Erros 5xx"
         }
       ],
@@ -47,7 +47,12 @@
           "min": 0,
           "links": [
             {
-              "title": "Abrir logs de erro da API no Loki (este intervalo)",
+              "title": "Abrir logs HTTP 500 da API no Loki (este intervalo)",
+              "url": "/explore?schemaVersion=1&panes={\"logs\":{\"datasource\":\"loki\",\"queries\":[{\"refId\":\"A\",\"expr\":\"{service=\\\"api\\\"} | json | status == 500\",\"queryType\":\"range\"}],\"range\":{\"from\":\"${__from}\",\"to\":\"${__to}\"}}}&orgId=1",
+              "targetBlank": true
+            },
+            {
+              "title": "Abrir logs de erro (>= 500) da API no Loki (este intervalo)",
               "url": "/explore?schemaVersion=1&panes={\"logs\":{\"datasource\":\"loki\",\"queries\":[{\"refId\":\"A\",\"expr\":\"{service=\\\"api\\\"} | json | status >= 500\",\"queryType\":\"range\"}],\"range\":{\"from\":\"${__from}\",\"to\":\"${__to}\"}}}&orgId=1",
               "targetBlank": true
             },
@@ -72,9 +77,9 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Duration — Latencia p50, p95 e p99 da Loja (ms)",
+      "title": "Duration (Matriz) — Latencia Interna da API p50/p95/p99 (ms)",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "gridPos": { "x": 0, "y": 7, "w": 12, "h": 7 },
+      "gridPos": { "x": 0, "y": 7, "w": 8, "h": 7 },
       "targets": [
         {
           "refId": "A",
@@ -110,11 +115,47 @@
       }
     },
     {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Duration (Filial via WAN) — Latencia p95 da Loja nas Sondas HTTP (ms)",
+      "description": "Percentil 95 das sondas HTTP da Filial atravessando a WAN ate a Matriz (reflete degradacao netem na WAN mesmo com a API interna saudavel).",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 8, "y": 7, "w": 8, "h": 7 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "quantile_over_time(0.95, probe_duration_seconds{job=\"blackbox_http\"}[1m]) * 1000",
+          "legendFormat": "p95 (1m) — {{instance}}"
+        },
+        {
+          "refId": "B",
+          "expr": "probe_duration_seconds{job=\"blackbox_http\"} * 1000",
+          "legendFormat": "Atual — {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 300 }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": { "mode": "line" }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
       "id": 4,
       "type": "timeseries",
       "title": "Rate por Status HTTP e Dependencias (Banco + Pool)",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "gridPos": { "x": 12, "y": 7, "w": 12, "h": 7 },
+      "gridPos": { "x": 16, "y": 7, "w": 8, "h": 7 },
       "targets": [
         {
           "refId": "A",

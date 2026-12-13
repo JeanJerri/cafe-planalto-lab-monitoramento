@@ -957,7 +957,7 @@ def main() -> int:
         macros=[],
     )
 
-    db_id, _ = upsert_host(
+    db_id, db_if = upsert_host(
         api,
         host="db",
         name="db",
@@ -1121,6 +1121,27 @@ def main() -> int:
         expression="max(/web/net.dns[172.20.10.10,loja.cafeplanalto.lab,A,2,1],#2)=0",
         priority=4,
         comments="CoreDNS (172.20.10.10:53) nao respondeu consultas para loja.cafeplanalto.lab.",
+    )
+
+    # Simple check TCP na porta 5432 garante disparo imediato do trigger PostgreSQL na Tarefa 4 (docker stop db)
+    upsert_item(
+        api,
+        db_id,
+        {
+            "name": "PostgreSQL: Disponibilidade da porta TCP 5432",
+            "key_": "net.tcp.service[tcp,172.20.10.22,5432]",
+            "type": 3,
+            "value_type": 3,
+            "interfaceid": db_if,
+            "delay": "15s",
+        },
+    )
+    upsert_trigger(
+        api,
+        description="PostgreSQL: Banco de dados indisponivel (porta TCP 5432)",
+        expression="max(/db/net.tcp.service[tcp,172.20.10.22,5432],#2)=0",
+        priority=4,
+        comments="Servico PostgreSQL (172.20.10.22:5432) inacessivel na LAN Servicos.",
     )
 
     ensure_web_scenario(api, web_id)

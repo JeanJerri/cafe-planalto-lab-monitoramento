@@ -31,18 +31,19 @@ TOPOLOGY="integrante_A/infra/topology.integracao.yml"
 usage() {
     cat <<'EOF'
 Uso:
-  sudo bash scripts/caos.sh inject <1|2|3|4|5|6|7>   Injeta a falha do catalogo oficial
-  sudo bash scripts/caos.sh restore <1|2|3|4|5|6|7|all>  Restaura a falha (ou todas)
-  sudo bash scripts/caos.sh status                   Mostra o estado atual das 7 condicoes
+  sudo bash scripts/caos.sh inject <1|2|3|4|5|6|7|r-filial>   Injeta a falha do catalogo ou para r-filial
+  sudo bash scripts/caos.sh restore <1|2|3|4|5|6|7|r-filial|all>  Restaura a falha (ou todas)
+  sudo bash scripts/caos.sh status                            Mostra o estado atual das condicoes de falha
 
 Catalogo de falhas:
-  1 - Queda do enlace WAN (r-filial eth1 down)
-  2 - Rota estatica removida (r-matriz del 172.20.20.0/24)
-  3 - Latencia e perda na WAN (tc netem delay 300ms loss 5% em r-filial eth1)
-  4 - Banco de dados parado (docker stop clab-cafeplanalto-db)
-  5 - API lenta (/admin/caos latencia_ms=800)
-  6 - Erros 500 na API (/admin/caos taxa_erro=0.2)
-  7 - DNS interno fora (docker stop clab-cafeplanalto-dns)
+  1        - Queda do enlace WAN (r-filial eth1 down)
+  2        - Rota estatica removida (r-matriz del 172.20.20.0/24)
+  3        - Latencia e perda na WAN (tc netem delay 300ms loss 5% em r-filial eth1)
+  4        - Banco de dados parado (docker stop clab-cafeplanalto-db)
+  5        - API lenta (/admin/caos latencia_ms=800)
+  6        - Erros 500 na API (/admin/caos taxa_erro=0.2)
+  7        - DNS interno fora (docker stop clab-cafeplanalto-dns)
+  r-filial - Roteador da filial parado (docker stop clab-cafeplanalto-r-filial, Tarefa 2 do barema)
 EOF
 }
 
@@ -122,6 +123,10 @@ inject_fault() {
             echo "[Falha 7] Parando DNS interno CoreDNS (clab-cafeplanalto-dns)..."
             docker stop clab-cafeplanalto-dns >/dev/null
             ;;
+        r-filial)
+            echo "[Tarefa 2] Parando roteador da filial (clab-cafeplanalto-r-filial)..."
+            docker stop clab-cafeplanalto-r-filial >/dev/null
+            ;;
         *)
             usage
             exit 1
@@ -163,7 +168,38 @@ restore_fault() {
             echo "[Restore 7] Subindo clab-cafeplanalto-dns, restaurando eth1/rotas e Agent 2..."
             restore_clab_node dns 172.20.10.10/24 1
             ;;
+        r-filial)
+            echo "[Restore r-filial] Subindo clab-cafeplanalto-r-filial, restaurando enlaces, rotas estaticas e SNMP..."
+            docker start clab-cafeplanalto-r-filial >/dev/null
+
+            if ! docker exec clab-cafeplanalto-r-filial ip link show dev eth1 >/dev/null 2>&1 || \
+               ! docker exec clab-cafeplanalto-r-filial ip link show dev eth2 >/dev/null 2>&1; then
+                containerlab deploy -t "$TOPOLOGY" >/dev/null
+            fi
+
+            docker exec clab-cafeplanalto-r-matriz sh -ec "
+                ip link set eth1 up
+                ip addr replace 10.0.0.1/30 dev eth1
+                ip route replace 172.20.20.0/24 via 10.0.0.2 dev eth1
+            "
+            docker exec clab-cafeplanalto-r-filial sh -ec "
+                sysctl -w net.ipv4.ip_forward=1 >/dev/null
+                ip link set eth1 up
+                ip addr replace 10.0.0.2/30 dev eth1
+                ip link set eth2 up
+                ip addr replace 172.20.20.1/24 dev eth2
+                ip route replace 172.20.10.0/24 via 10.0.0.1 dev eth1
+                ip route replace 172.20.99.0/24 via 10.0.0.1 dev eth1
+            "
+            if ! docker exec clab-cafeplanalto-r-filial sh -c 'grep -qx snmpd /proc/[0-9]*/comm 2>/dev/null'; then
+                docker exec -d clab-cafeplanalto-r-filial sh -c 'exec snmpd -f -Lo -C -c /etc/snmp/snmpd.conf >/tmp/snmpd.log 2>&1'
+            fi
+            ;;
         all)
+            if [ "$(docker inspect -f '{{.State.Running}}' clab-cafeplanalto-r-filial 2>/dev/null || echo false)" != "true" ] || \
+               ! docker exec clab-cafeplanalto-r-filial ip link show dev eth2 >/dev/null 2>&1; then
+                restore_fault r-filial
+            fi
             restore_fault 1
             restore_fault 2
             restore_fault 3
@@ -188,6 +224,7 @@ show_status() {
     echo "5/6) Caos API: $(curl -fsS "http://127.0.0.1:${WEB_PORT}/admin/caos" 2>/dev/null || docker exec clab-cafeplanalto-api curl -fsS http://127.0.0.1:8000/admin/caos 2>/dev/null || echo 'indisponivel')"
     echo "     /health API: $(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${WEB_PORT}/health" 2>/dev/null || echo 'erro')"
     echo "7) Container DNS: $(docker inspect -f '{{.State.Status}}' clab-cafeplanalto-dns 2>/dev/null || echo 'ausente')"
+    echo "8) Container r-filial: $(docker inspect -f '{{.State.Status}}' clab-cafeplanalto-r-filial 2>/dev/null || echo 'ausente')"
 }
 
 CMD="${1:-}"

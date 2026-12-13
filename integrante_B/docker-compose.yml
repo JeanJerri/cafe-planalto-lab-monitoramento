@@ -128,7 +128,7 @@ services:
       - cafeplanalto-dev-net
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: ghcr.io/google/cadvisor:0.55.1
     container_name: cafeplanalto-dev-cadvisor
     restart: unless-stopped
     command:
@@ -185,6 +185,8 @@ services:
     container_name: cafeplanalto-dev-prometheus
     restart: unless-stopped
     volumes:
+      - ./observability/prometheus/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules/alerts.yml:/etc/prometheus/rules/alerts.yml:ro
       - cafeplanalto_dev_promdata:/prometheus
     depends_on:
       - api
@@ -240,6 +242,8 @@ services:
       PROMETHEUS_URL: http://prometheus:9090
       LOKI_URL: http://loki:3100
     volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
       - cafeplanalto_dev_grafanadata:/var/lib/grafana
     depends_on:
       - prometheus

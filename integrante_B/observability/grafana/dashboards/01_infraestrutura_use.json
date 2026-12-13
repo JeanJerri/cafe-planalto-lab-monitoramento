@@ -4,8 +4,8 @@
   "tags": ["cafeplanalto", "use", "infra", "blackbox"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
-  "refresh": "10s",
+  "version": 2,
+  "refresh": "5s",
   "editable": true,
   "time": { "from": "now-15m", "to": "now" },
   "panels": [
@@ -199,7 +199,7 @@
     {
       "id": 10,
       "type": "timeseries",
-      "title": "Sondas Blackbox (Filial) — Duracao (ms)",
+      "title": "Sondas Blackbox (Filial) — Duracao e p95 HTTP (ms)",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "x": 12, "y": 19, "w": 12, "h": 7 },
       "targets": [
@@ -207,10 +207,27 @@
           "refId": "A",
           "expr": "probe_duration_seconds * 1000",
           "legendFormat": "{{job}} -> {{instance}}"
+        },
+        {
+          "refId": "B",
+          "expr": "quantile_over_time(0.95, probe_duration_seconds{job=\"blackbox_http\"}[1m]) * 1000",
+          "legendFormat": "p95 HTTP (1m) -> {{instance}}"
         }
       ],
       "fieldConfig": {
-        "defaults": { "unit": "ms" },
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 300 }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": { "mode": "line" }
+          }
+        },
         "overrides": []
       }
     }
