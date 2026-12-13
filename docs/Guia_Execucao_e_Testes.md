@@ -4,7 +4,7 @@ Este documento reúne **todos os comandos práticos** para configurar, subir, te
 
 > **Quer entender a teoria por trás de cada ferramenta?** Consulte os módulos curtos em [`docs/estudo/README.md`](estudo/README.md).
 >
-> **Preparando a apresentação e os prints do relatório?** Siga o roteiro cronometrado (20 min com blocos contínuos A/B, resultados esperados e falhas ao vivo) em [`docs/Roteiro_Apresentacao_e_Evidencias.md`](Roteiro_Apresentacao_e_Evidencias.md).
+> **Preparando o vídeo gravado do novo barema?** Siga o roteiro cronometrado (até 10 minutos, 5 tarefas + Bônus, ambos integrantes em vídeo) em [`docs/Roteiro_Apresentacao_e_Evidencias.md`](Roteiro_Apresentacao_e_Evidencias.md) conforme [`docs/Anexo - Atualizacao do barema.pdf`](Anexo%20-%20Atualizacao%20do%20barema.pdf).
 
 ---
 
@@ -28,6 +28,10 @@ Este documento reúne **todos os comandos práticos** para configurar, subir, te
 4. Se o **`containerlab`** der *command not found* (necessário apenas nas Seções 4 e 5), instale com:
    ```bash
    curl -sL https://containerlab.dev/setup | sudo -E bash -s "all"
+   ```
+   E instale o `socat` para encaminhamento automático de portas locais no WSL2 via [`scripts/acesso-local.sh`](../scripts/acesso-local.sh):
+   ```bash
+   sudo apt update && sudo apt install -y socat
    ```
 
 ### 1.2 Trabalhar na pasta Linux do WSL (`~/Projeto_Final`)
@@ -225,8 +229,8 @@ Mantenha abertas as abas **`http://localhost:9090/alerts`** e **`http://localhos
      ```
    - *(Para testar vendo linhas aparecerem na hora, ligue `taxa_erro=0.2` na aba Caos da loja em `:8088` por 10 segundos e depois volte ao normal!)*
 3. **O2 — Correlação de 1 clique do gráfico aos logs (3 pts):**
-   - Abra o dashboard **`02 - Aplicacao (Metodo RED) e Correlacao com Logs`**.
-   - Com a Falha 6 (`taxa_erro=0.2`) ligada por ~30s, clique em qualquer ponto do pico no gráfico **"Errors — Taxa de Erros 5xx (%)"** → clique em **"Abrir logs de erro da API no Loki (este intervalo)"**.
+   - Abra o dashboard **`02 - Aplicacao (Metodo RED) e Correlacao com Logs`** (inclui também o painel **`Duration (Filial via WAN) — Latencia p95 da Loja nas Sondas HTTP (ms)`** para evidenciar a Tarefa 5 com `netem` preservando o `p95` interno da Matriz).
+   - Com a Falha 6 (`taxa_erro=0.2`) ligada por ~20s, clique em qualquer ponto do pico no gráfico **"Errors — Taxa de Erros 5xx (%)"** → clique em **"Abrir logs HTTP 500 da API no Loki (este intervalo)"** (ou **Abrir logs de erro (>= 500)**).
    - *Esperado:* abre o Explore no Loki exatamente no intervalo do pico, mostrando os JSONs com `"status": 500`! (Logo abaixo do gráfico RED há também um painel de logs filtrado em tempo real.)
 4. **O3 — SLOs e Orçamento de Erro (4 pts):**
    - Abra o dashboard **`04 - SLOs e Orcamento de Erro (Error Budget)`** e selecione **`Janela do SLO = 15m`** (ou `1h`) no topo.
@@ -415,8 +419,8 @@ make up
 O comando `make up` (`scripts/up-integracao.sh`) faz tudo em ordem segura:
 1. Libera portas locais pausando eventual `integrante_B/docker-compose.yml` local e conciliando a rede `macvlan` `zabbix-gerencia` com o `start-lab.sh` (incluindo remoção de `macvlan` obsoleta após reboot do WSL2).
 2. Executa `bootstrap-integracao.sh` na 1ª subida do zero — ou, quando as imagens e volume já existem (inclusive após `make down`), recria apenas bridges/topologia com imagens locais e chama `start-lab.sh`, garantindo os 9 nós Containerlab e os 4 contêineres Zabbix sem passos manuais.
-3. Executa [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py) de forma idempotente para garantir os 8 hosts (`r-matriz`, `r-filial`, `dns`, `web`, `api`, `db`, `cliente-carga`, `sonda`), templates oficiais + SNMP customizado (`LLD 2m`), coleta ICMP `15s`, cenário web 2 passos, dependências anti-cascata, mapa `Cafe Planalto - Topologia de Rede` e dashboard `Cafe Planalto - Infraestrutura`.
-4. Sobe os 10 contêineres de observabilidade da Parte B (`docker-compose.integracao.yml` — exporters `nginx-exporter`/`postgres-exporter` + `.20–.27` na `macvlan`) usando `prometheus.clab.yml`, garantindo a rota `default via 172.20.99.1` também no Docker Engine `27.x`.
+3. Executa [`scripts/provision-zabbix.py`](../scripts/provision-zabbix.py) de forma idempotente para garantir os 8 hosts (`r-matriz`, `r-filial`, `dns`, `web`, `api`, `db`, `cliente-carga`, `sonda`), templates oficiais + SNMP customizado (`LLD 2m`, `{$IFCONTROL:"eth1"}=0` para evitar alerta redundante de link WAN na Tarefa 2), coleta ICMP `15s`, *Simple Check* TCP `5432` no host `db`, cenário web 2 passos, dependências anti-cascata, Action Telegram `America/Bahia`, mapa `Cafe Planalto - Topologia de Rede` e dashboard `Cafe Planalto - Infraestrutura`.
+4. Sobe os 10 contêineres de observabilidade da Parte B (`docker-compose.integracao.yml` — exporters `nginx-exporter`/`postgres-exporter` + `.20–.27` na `macvlan`, com bind mount dos dashboards JSON e `cadvisor:0.55.1`), garante `default via 172.20.99.1` e executa `scripts/acesso-local.sh up` (`socat` + `systemd`) para assegurar acesso local às portas `:9090`, `:3000`, `:3100`, `:8088` e `:8085` no WSL2.
 5. Roda automaticamente `make verify` (`scripts/verify-integracao.sh`):
    - Confirma todos os **23 contêineres ativos** (`9` Containerlab + `4` Zabbix + `10` Parte B), incluindo `nginx-exporter` (`.28`) e `postgres-exporter` (`.29`) na `macvlan` para resistirem à Falha 4.
    - **Auditoria Anti-`eth0`, rota WAN e DNS:** garante que nenhum contêiner de monitoramento recebeu IP `172.30.0.x`, que a rota `default` do Prometheus sai `via 172.20.99.1` (`r-matriz`), e valida `traceroute` + `dig loja.cafeplanalto.lab` pela Filial.
@@ -440,15 +444,16 @@ Com o ambiente unificado no ar (`make up`), ensaie todas as falhas usando [`scri
 ```bash
 cd ~/Projeto_Final
 
-# Ver status das 7 condicoes de falha
+# Ver status das condicoes de falha (1..7 + r-filial)
 make caos-status
 
-# Injetar uma falha de 1 a 7 (ex.: 1=WAN down, 2=Rota del, 3=netem, 4=DB stop, 5=API lenta, 6=Erros 500, 7=DNS fora)
+# Injetar uma falha (1..7 ou r-filial para a Tarefa 2 do novo barema)
 sudo bash scripts/caos.sh inject 1
 
 # Acompanhar Zabbix (:8080), Prometheus (:9090/alerts), Grafana (:3000) e Alertmanager (:9093)
 # Depois restaurar a falha especifica (ou todas de uma vez com 'make caos-restore'):
 sudo bash scripts/caos.sh restore 1
+sudo bash scripts/caos.sh restore r-filial
 make caos-restore
 ```
 

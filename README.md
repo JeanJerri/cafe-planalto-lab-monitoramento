@@ -39,15 +39,16 @@ Laboratório prático integrado em **Containerlab + Docker Compose** simulando o
 Antes de iniciar no Ubuntu (WSL2 ou Linux nativo), configure os arquivos de ambiente locais descritos em [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md):
 - `integrante_B/.env` (a partir de `integrante_B/.env.example`)
 - `integrante_A/zabbix/.env` (a partir de [`integrante_A/zabbix/.env.example`](integrante_A/zabbix/.env.example)), `integrante_A/snmp/.community` e `integrante_A/snmp/snmpd-*.conf`
+- No Ubuntu/WSL2, instale `socat` (`sudo apt install -y socat`) para o [`scripts/acesso-local.sh`](scripts/acesso-local.sh) garantir encaminhamento automático das portas locais quando necessário.
 
 | Comando | O que faz |
 | --- | --- |
-| `make up` | Sobe **todo o ambiente integrado** (9 nós Containerlab + 4 Zabbix + 10 Parte B), executa [`scripts/provision-zabbix.py`](scripts/provision-zabbix.py) (provisionando Z1–Z8 via API) e roda a auditoria anti-`eth0` |
+| `make up` | Sobe **todo o ambiente integrado** (9 nós Containerlab + 4 Zabbix + 10 Parte B), executa [`scripts/provision-zabbix.py`](scripts/provision-zabbix.py) (Z1–Z8 via API, incluindo trigger TCP do PostgreSQL e alertas Telegram `America/Bahia`), garante encaminhamento local via `acesso-local.sh` e roda a auditoria anti-`eth0` |
 | `make up-build` | Igual ao `make up`, forçando rebuild das imagens da aplicação, sonda e observabilidade |
 | `make verify` | Confere 23 contêineres ativos, ausência de `172.30.0.x`, `traceroute`/`dig` da Filial, `10/10` jobs `UP` (`13` alvos) no Prometheus, Blackbox, Loki, 4 dashboards Grafana e Zabbix Z1–Z8 |
 | `make stop` | Pausa pilhas Zabbix/Observabilidade e nós Containerlab (preserva todos os volumes) |
-| `make down` | Desmonta Zabbix/Observabilidade e enlaces Containerlab (`--cleanup`), **sem apagar volumes (`-v` proibido)** |
-| `make caos-status` / `make caos-restore` | Mostra o status das 7 condições de falha e restaura todas as falhas (`scripts/caos.sh inject <1..7>` para testar) |
+| `make down` | Encerra encaminhamentos locais (`acesso-local.sh down`) e desmonta Zabbix/Observabilidade e enlaces Containerlab (`--cleanup`), **sem apagar volumes (`-v` proibido)** |
+| `make caos-status` / `make caos-restore` | Mostra o status das falhas (`1..7` e `r-filial`) e restaura todas as falhas (`scripts/caos.sh inject <1..7|r-filial>` para testar) |
 | `make local-up` / `make local-down` | Sobe/derruba apenas a stack de desenvolvimento local da Parte B (`integrante_B/docker-compose.yml`) |
 | `make test` | Roda os testes automatizados `pytest` (API + Observabilidade) |
 
@@ -70,8 +71,9 @@ Antes de iniciar no Ubuntu (WSL2 ou Linux nativo), configure os arquivos de ambi
 
 ## 4. Documentação e Estudos
 
-- **Roteiro de Apresentação (20 min sem intercalar falas) + Evidências do Relatório:** [`docs/Roteiro_Apresentacao_e_Evidencias.md`](docs/Roteiro_Apresentacao_e_Evidencias.md)
-- **Manual Operacional Completo (com ensaio das 7 falhas):** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
+- **Anexo Oficial — Novo Barema e Vídeo (10 min, 5 tarefas + bônus):** [`docs/Anexo - Atualizacao do barema.pdf`](docs/Anexo%20-%20Atualizacao%20do%20barema.pdf)
+- **Roteiro de Gravação (Vídeo até 10 min, 5 tarefas + Bônus):** [`docs/Roteiro_Apresentacao_e_Evidencias.md`](docs/Roteiro_Apresentacao_e_Evidencias.md) (roteiros individuais: [`Lívia`](docs/Roteiro_Apresentacao_Livia_Cafe_Planalto.md) e [`Jean`](docs/Roteiro_Apresentacao_Jean_Cafe_Planalto.md))
+- **Manual Operacional Completo (com ensaio das falhas e `acesso-local.sh`):** [`docs/Guia_Execucao_e_Testes.md`](docs/Guia_Execucao_e_Testes.md)
 - **Trilha de Estudos Completa (`00`, `A1–A3`, `B1–B6`, `07`):** [`docs/estudo/README.md`](docs/estudo/README.md)
 - **Roteiro das 7 Falhas Ao Vivo e Arguição:** [`docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md`](docs/estudo/07_Ensaios_de_Caos_e_Arguicao.md)
 - **Base Estruturada para o Relatório Comparativo (PDF):** [`docs/Relatorio_Comparativo_Base.md`](docs/Relatorio_Comparativo_Base.md)
